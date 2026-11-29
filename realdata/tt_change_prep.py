@@ -18,7 +18,8 @@ parts = [l.strip() for l in open(DB / "parts.txt") if l.strip()][::STRIDE]
 files = [str(SRC / f"part={p}.parquet") for p in parts if (SRC / f"part={p}.parquet").exists()]
 print(f"{len(files)} of {len(parts)} partitions (stride {STRIDE}) present", flush=True)
 con = duckdb.connect(); con.execute(f"SET memory_limit = '{os.environ.get('TTD_MEM', '20GB')}'")
-X = con.execute(f"""SELECT r.cell9, e.t_mid, r.c, r.cz, r.f5, r.z5, r.lam, r.n_kept, e.Sx, e.Sy, e.Sz, e.vx, e.vy, e.vz
+X = con.execute(f"""SELECT r.cell9, e.t_mid, r.c, r.cz, r.f5, r.z5, r.lam, r.n_kept, e.Sx, e.Sy, e.Sz, e.vx, e.vy, e.vz,
+           e.Jx, e.Jy, e.Jz, e.Mx, e.My, e.Mz
     FROM read_parquet({files}) r JOIN read_csv('{R / "data" / "tt_change_ephem.csv"}') e USING (imageid)
     WHERE r.c IS NOT NULL AND r.n_kept >= 20 ORDER BY r.cell9, e.t_mid""").fetchnumpy()
 cell = X["cell9"].astype(np.int64)
@@ -26,10 +27,13 @@ ra, dec = hp.pix2ang(512, cell, nest=True, lonlat=True)
 el, eb = hp.Rotator(coord=["C", "E"])(ra, dec, lonlat=True)
 n = np.vstack([np.cos(np.deg2rad(eb)) * np.cos(np.deg2rad(el)), np.cos(np.deg2rad(eb)) * np.sin(np.deg2rad(el)), np.sin(np.deg2rad(eb))])
 S = np.vstack([X["Sx"], X["Sy"], X["Sz"]]); v = np.vstack([X["vx"], X["vy"], X["vz"]]); v /= np.linalg.norm(v, axis=0)
+J = np.vstack([X["Jx"], X["Jy"], X["Jz"]]); Mo = np.vstack([X["Mx"], X["My"], X["Mz"]])   # unit Sun→Jupiter, Earth→Moon
 dot = lambda a, b: np.sum(a * b, axis=0)
 cols = {"t_mid": X["t_mid"], "c": X["c"], "cz": X["cz"], "f5": X["f5"], "z5": X["z5"], "lam": X["lam"], "n_kept": X["n_kept"],
         "elon": np.mod(el, 360), "elat": eb,
-        "n·S": dot(n, S), "n·z": n[2], "S·z": S[2], "S·S": dot(S, S), "n·v": dot(n, v), "S·v": dot(S, v), "z·v": v[2]}
+        "n·S": dot(n, S), "n·z": n[2], "S·z": S[2], "S·S": dot(S, S), "n·v": dot(n, v), "S·v": dot(S, v), "z·v": v[2],
+        # full registry (Nov 29): fixed ecliptic axes x̂, ŷ, Jupiter Ĵ and Moon M̂ (no δ̂: no SPHEREx orbit in the tall table)
+        "n·x": n[0], "n·y": n[1], "S·x": S[0], "S·y": S[1], "n·J": dot(n, J), "S·J": dot(S, J), "n·M": dot(n, Mo)}
 M = np.column_stack([np.asarray(c, dtype=np.float64) for c in cols.values()])
 M[:, 0] -= 60000.0                                   # keep time precise in Float32 (MJD − 60000)
 M.astype("<f4").tofile(R / "data" / f"{STEM}.f32"); cell.astype("<i8").tofile(R / "data" / f"{STEM}.cell")

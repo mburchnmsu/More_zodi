@@ -7,6 +7,7 @@
 # Inputs, the onboarding notebook's vector registry (dot products, standardized with training medians and IQR/1.349):
 #   ARM A: base registry {n̂, S⃗, ẑ}: n·S, n·z, S·z, S·S (rotation-invariant: the Week 15 card)
 #   ARM B: A + v̂_E (Earth's velocity direction): n·v, S·v, z·v (time-variable, still invariant about ẑ)
+#   ARM F: B + x̂, ŷ, Ĵ (Sun→Jupiter), M̂ (Earth→Moon): n·x, n·y, S·x, S·y, n·J, S·J, n·M (14 inputs; Nov 29, full sky)
 # Split: 30-day blocks, test = blocks with index % 5 == FOLD (onboarding rung 2; same as the task 1 months test).
 # Scoring: on the test visits, r minus that cell's median r over its TRAINING visits, robust rms (1.4826 MAD) in MJy/sr;
 # SPHEREx ZODI scored on the same footing with its own change cz (realdata/tt_change.py) in place of f.
@@ -19,7 +20,9 @@ BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "4")))
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 ARM, FOLD, SEED = ARGS[1], parse(Int, ARGS[2]), parse(Int, ARGS[3]); EPOCHS = length(ARGS) >= 4 ? parse(Int, ARGS[4]) : 400
 HOLD, BLOCK, BATCH, MINVIS = 5, 30.0, 8192, 3
-FEATS = Dict("A" => ["n·S", "n·z", "S·z", "S·S"], "B" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v"])[ARM]
+FEATS = Dict("A" => ["n·S", "n·z", "S·z", "S·S"], "B" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v"],
+             # F (Nov 29, the user): the onboarding full registry incl. stretch goals, no δ̂ (no SPHEREx orbit in the tall table)
+             "F" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v", "n·x", "n·y", "S·x", "S·y", "n·J", "S·J", "n·M"])[ARM]
 TABLE = get(ENV, "TTC_TABLE", "tt_change_train")
 name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)" * (TABLE == "tt_change_train" ? "" : "_" * replace(TABLE, "tt_change_" => ""))
 outdir = joinpath(ROOT, "sweeps", "results_change"); mkpath(outdir)
