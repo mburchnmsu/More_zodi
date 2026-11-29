@@ -1,0 +1,158 @@
+# Week 15 slides (for the meeting with Dr. Saydjari)
+
+Draft, Nov 29. Paste into the running deck (dark theme). One slide per `##`. Figures are in `figures/`. Order follows the
+cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (Week 15) and the choices log.
+
+**For the divider slide (the user adds it). Tasks:**
+- No wavelength input, and a months-held-out test
+- Parameter counts
+- Card input test on Kelsall
+- Difference-image medians across the whole sky
+- The 4 orange lines
+- A network trained on the change only
+- Point size
+
+---
+
+## 1. Task 1: Do we need wavelength?
+- **Type:** table slide
+- **Title:** Do we need wavelength?
+- **Figure:** none
+- **Caption:** Dropping λ makes us 1.5× worse and puts us behind SPHEREx's zodi, but holding out whole months doesn't hurt, so the network isn't memorizing time.
+- **Table:**
+
+| metric (measured sky, \|b\| > 15°, median \|Δ\|) | with λ | no λ | Change |
+|---|---|---|---|
+| random held-out patches | 1.20% | 1.77% | 1.5× worse |
+| whole months held out | 1.01% | 1.59% | 1.6× worse |
+| SPHEREx zodi + b (baseline) | 1.47% | 1.47% | — |
+
+- **Notes:** Cross-validated on the measured sky (arrays 673/674). No λ with MSE loss: 1.90%. Months held out come out slightly *better* than random patches, so there's no sign of memorizing time.
+
+## 2. Task 2: How many parameters?
+- **Type:** table slide
+- **Title:** How many parameters do we have?
+- **Figure:** none
+- **Caption:** The MLP has 64n + 6849 parameters for n inputs, so all our models sit between about 7,100 and 7,750.
+- **Table** (each Dense layer = weights + biases; check by hand):
+
+| layer | weights | biases | parameters |
+|---|---|---|---|
+| n → 64 | 64n | 64 | 64n + 64 |
+| 64 → 64 | 4,096 | 64 | 4,160 |
+| 64 → 32 | 2,048 | 32 | 2,080 |
+| 32 → 16 | 512 | 16 | 528 |
+| 16 → 1 | 16 | 1 | 17 |
+| **total** | | | **64n + 6,849** |
+
+- **Second table (examples):**
+
+| model | n | extra | total |
+|---|---|---|---|
+| card inputs (arm A) | 4 | — | 7,105 |
+| arm B (+ Earth velocity) | 7 | — | 7,297 |
+| full registry (full sky, running) | 14 | — | 7,745 |
+| best simulated model | 12 | band layer 15 | 7,632 |
+| real-data best, with λ | 13 | band layer 15 | 7,696 |
+
+- **Notes:** 7,696 = 64·13 + 6,849 + 15; the 15 are the band layer's parameters. The band layer needs x̂, ŷ, so the change-only runs use the plain MLP.
+
+## 3. Task 4: Difference-image medians over time
+- **Type:** figure slide
+- **Title:** How far is ZODI off, exposure by exposure?
+- **Figure:** `figures/11212026_fullsky_diffmed_time.png` (panel labels kept; no notitle copy)
+- **Caption:** Each dot is one exposure's median of the zodi-cleaned difference image (stars and flags masked, 3σ clip); ZODI is off by only ~0.002 MJy/sr typically, with a dip to −0.003 around MJD 61050–61100.
+- **Notes:** Whole sky: 243,868 exposures, 97.6 billion pixels. Empirical / ZODI = 0.982–1.034 (1–99%); the spread of median(d) is 0.0020 MJy/sr, about 0.4% of zodi.
+
+## 4. Task 4: Where does it change?
+- **Type:** figure slide
+- **Title:** Where does ZODI miss the change?
+- **Figure:** `figures/11212026_fullsky_diffmed_maps.png` (panel labels kept; no notitle copy)
+- **Caption:** Mollweide maps of the spread over time of the difference-image median per partition: it's largest along the ecliptic, where ZODI misses part of zodi's change in time, and in the Galactic plane, where it's stars.
+- **Notes:** 63,893 of 64,854 partitions usable; the rest are in the masked Galactic plane. Median empirical/ZODI over time is within ~1% everywhere.
+
+## 5. Task 5: The 4 orange lines
+- **Type:** figure slide
+- **Title:** What are the 4 orange lines?
+- **Figure:** `figures/11042026_talltable_nep.png` (in-image title; no notitle copy)
+- **Caption:** At the north ecliptic pole each orange line is the SPHEREx zodi model at one of the 4 wavelengths the pole is seen at, so the 4 lines are 4 wavelengths, not 4 different models.
+- **Notes:** ZODI scales with λ; zodi rises ~12% across 4.9–5.1 μm.
+
+## 6. Task 6: The setup
+- **Type:** big-title slide
+- **Title (4 lines):** Can we predict / the sky's change / without borrowing / an absolute ruler?
+- **Figure (right):** `figures/11172026_nep_diffimg_montage.png` (difference images at the NEP: what "the change" looks like)
+- **Caption:** We train only on how each 6.9′ cell changes between visits (stars and flags masked, no λ input, no absolute zodi level), hold out whole 30-day blocks, and score ZODI the same way.
+- **Notes:** 1.48M rows from every 32nd partition (92,654 cells), 5 folds × 2 seeds, 300 epochs. Each pixel is scaled to 5 μm with (5/λ)^6.1, a slope measured from the masked data (ZODI implies 6.11).
+
+## 7. Task 6: The fair comparison
+- **Type:** figure + table
+- **Title:** How do we compare to ZODI?
+- **Figure:** `figures/11292026_task6_folds_notitle.png`
+- **Caption:** Each point is one held-out fold: arm B beats ZODI/1.165 (= Kelsall) in every fold, but only by ~7%; most of the 32% we first reported came from ZODI's ×1.165 scale.
+- **Table** (robust rms of the change on 1.36M held-out visits, MJy/sr):
+
+| comparison | ZODI version | arm B | Change |
+|---|---|---|---|
+| vs ZODI/1.165 (= Kelsall) | 0.0103 | 0.0096 | −7% (B closer on 53% of visits) |
+| vs ZODI × fitted scale (0.91) | 0.0104 | 0.0096 | −8% (53%) |
+| vs ZODI as published | 0.0140 | 0.0096 | −32% (61%) |
+| arm A (card inputs) vs ZODI/1.165 | 0.0103 | 0.0220 | 2.1× worse |
+
+- **Notes:** Weeks 13–14 found the measured change matches Kelsall at ×~1.0 (NEP amplitude 0.148 measured vs 0.144), so ZODI as published overstates every change by ~16%. The fitted scale is 0.91 in every fold. Per fold, B is closer than fitted ZODI on 49.5–55% of visits; fold 3 is a tie.
+
+## 8. Task 6: Why the card's model loses
+- **Type:** big-title slide
+- **Title (3 lines):** Dot products alone / can't tell leading / from trailing
+- **Figure (right):** `figures/11212026_r49_earth2d_moll.png` (middle column, no-angle model)
+- **Caption:** The card's inputs (n·S, n·z, S·z, S·S) don't change under a mirror flip through the plane of Ŝ and ẑ, so arm A loses to every ZODI; arm B wins only because it adds Earth's velocity direction, which the card excluded.
+- **Notes:** n·v̂_E puts the handedness back: ahead of Earth vs behind Earth. Arm A also overfits; its test error is lowest at epoch 50.
+
+## 9. Task 6: Where on the sky?
+- **Type:** figure slide
+- **Title:** Where do we beat ZODI?
+- **Figure:** `figures/11292026_task6_maps.png` (panel titles name each map; use this one, not the notitle copy)
+- **Caption:** Mollweide maps in ecliptic coordinates: against ZODI as published we win in 83% of 6° patches, but against ZODI/1.165 only in 61%, and we lose near the ecliptic at some longitudes.
+- **Notes:** The patches where we lose are near the ecliptic (λ ≈ 150–200° and 330–360°) and 40–72° from the Galactic plane, so they aren't stars. Grey = fewer than 50 test visits.
+
+## 10. Task 6: Is the missing λ hurting us?
+- **Type:** figure slide
+- **Title:** Is leaving out λ hurting us?
+- **Figure:** `figures/11292026_task6_lambda_notitle.png`
+- **Caption:** Left: residual vs wavelength. Every model rises by +0.02 MJy/sr past 5.0 μm, so that comes from the data, not our scaling; right: residual vs time, where ZODI drifts and we stay flat.
+- **Notes:** The tall table has pixels out to 5.025 μm, past the nominal D6 edge of 5.01 μm: 17.6% of visits have median λ above 5.00 μm and 6% above 5.01. ZODI/1.165 drifts from +0.005 to −0.004 MJy/sr over the mission; arm B stays within ±0.002.
+
+## 11. Task 6: The full-sky full model (placeholder)
+- **Type:** figure + table
+- **Title:** What does the whole sky give us?
+- **Figure:** `figures/<to come>_fullsky_F_maps_notitle.png` (Mollweide)
+- **Caption:** *(fill in when job 3018 finishes)*
+- **Table:**
+
+| comparison | ZODI version | full model | Change |
+|---|---|---|---|
+| vs ZODI/1.165 | … | … | … |
+| vs ZODI as published | … | … | … |
+
+- **Notes:** 47.6M rows (every partition, 2.97M cells). The 14 inputs are the base set + Earth velocity + x̂, ŷ + Jupiter + Moon; no δ̂ (the tall table has no SPHEREx orbit) and no λ. Model: arm F, 100 epochs, 5 folds × 2 seeds, Colibrí job 3018.
+
+## 12. Task 3: The card's inputs on Kelsall
+- **Type:** figure slide
+- **Title:** What can the card's inputs do on Kelsall?
+- **Figure:** `figures/11212026_r49_earth2d_moll.png` (in-image title; no notitle copy)
+- **Caption:** On simulated Kelsall with withheld months, the card-only model is off by 1.23% vs 0.0135% with all inputs (91× worse), so about 1% of the zodi sky depends on direction (ahead of vs behind Earth).
+- **Notes:** Round 49. The no-angle model: behind Earth −1.0%, ahead +0.8%, and it varies a lot between shifts. The "literal" reading (pointing vector + S·z) was a misreading of the card: 7.8%.
+
+## 13. Task 7: Point size
+- **Type:** figure slide (reuse slide 5's figure) or text only
+- **Title:** How big is each point?
+- **Caption:** Each tall-table point is one HEALPix level-9 cell, 6.9′ across; the NEP time plot takes medians over a 0.9° level-6 patch.
+
+## 14. Open questions
+- **Type:** big-title slide (no figure)
+- **Title:** What should we do next?
+- **Caption / lines:**
+  - Is beating ZODI by ~7% acceptable when it needs V_Earth, which the card excluded?
+  - Should we get SPHEREx's orbit from a public ephemeris so we can add δ̂ (Earthshine)?
+  - May λ come back as an input?
+- **Notes:** Without δ̂ the full model can't see Earthshine directly. With λ, task 1's model was 1.5× better.
