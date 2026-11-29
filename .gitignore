@@ -32,5 +32,6 @@ data/tt_diffmed_sum/
 data/tt_change/
 data/tt_change_ephem.csv
 data/tt_change_train.*
+data/tt_change_all.*
 data/tt_change_local_*.csv
 sweeps/results_change/

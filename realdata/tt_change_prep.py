@@ -3,7 +3,7 @@ Takes every STRIDE-th partition (default 32, ~2000 partitions spread over the sk
 (realdata/exposure_ephem.py, uploaded as data/tt_change_ephem.csv), and computes the onboarding registry dot products in
 the ecliptic frame: n̂ = level-9 cell centre (the tall table's HEALPix is equatorial), S⃗ = Earth (barycentric, AU),
 ẑ = ecliptic pole, v̂_E = Earth's velocity direction.
-    $TALLTABLE_PYTHON -u realdata/tt_change_prep.py [STRIDE]
+    $TALLTABLE_PYTHON -u realdata/tt_change_prep.py [STRIDE] [STEM]   (STEM default tt_change_train; whole sky: 1 tt_change_all)
   → data/tt_change_train.f32 (Float32, row-major, columns in data/tt_change_train.cols) and data/tt_change_train.cell
     (Int64 cell9 per row). Rows are sorted by cell9, then time."""
 import os, sys
@@ -12,6 +12,7 @@ import duckdb, numpy as np, healpy as hp
 
 R = Path(__file__).resolve().parent.parent
 SRC, STRIDE = R / "data" / "tt_change", int(sys.argv[1]) if len(sys.argv) > 1 else 32
+STEM = sys.argv[2] if len(sys.argv) > 2 else "tt_change_train"
 DB = Path("/fs1/project/18-interstellar/data/talltable")
 parts = [l.strip() for l in open(DB / "parts.txt") if l.strip()][::STRIDE]
 files = [str(SRC / f"part={p}.parquet") for p in parts if (SRC / f"part={p}.parquet").exists()]
@@ -31,6 +32,6 @@ cols = {"t_mid": X["t_mid"], "c": X["c"], "cz": X["cz"], "f5": X["f5"], "z5": X[
         "n·S": dot(n, S), "n·z": n[2], "S·z": S[2], "S·S": dot(S, S), "n·v": dot(n, v), "S·v": dot(S, v), "z·v": v[2]}
 M = np.column_stack([np.asarray(c, dtype=np.float64) for c in cols.values()])
 M[:, 0] -= 60000.0                                   # keep time precise in Float32 (MJD − 60000)
-M.astype("<f4").tofile(R / "data" / "tt_change_train.f32"); cell.astype("<i8").tofile(R / "data" / "tt_change_train.cell")
-open(R / "data" / "tt_change_train.cols", "w").write("\n".join(cols) + "\n")
-print(f"{len(cell):,} rows, {len(np.unique(cell)):,} cells, {M.shape[1]} columns -> data/tt_change_train.*", flush=True)
+M.astype("<f4").tofile(R / "data" / f"{STEM}.f32"); cell.astype("<i8").tofile(R / "data" / f"{STEM}.cell")
+open(R / "data" / f"{STEM}.cols", "w").write("\n".join(cols) + "\n")
+print(f"{len(cell):,} rows, {len(np.unique(cell)):,} cells, {M.shape[1]} columns -> data/{STEM}.*", flush=True)
