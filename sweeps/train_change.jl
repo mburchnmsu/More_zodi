@@ -11,6 +11,8 @@
 # Scoring: on the test visits, r minus that cell's median r over its TRAINING visits, robust rms (1.4826 MAD) in MJy/sr;
 # SPHEREx ZODI scored on the same footing with its own change cz (realdata/tt_change.py) in place of f.
 #   julia --project=. -t 4 sweeps/train_change.jl ARM FOLD SEED [EPOCHS=400]
+#   TTC_TABLE=tt_change_all (whole sky, Nov 29) reads data/tt_change_all.* and adds _all to the run name
+# Also scored against ZODI/1.165 (= Kelsall; the measured change matches Kelsall at ×~1.0, Weeks 13–14), hub question Nov 29.
 #   → sweeps/results_change/chg_<ARM>_f<FOLD>_s<SEED>_e<EPOCHS>.jls (+ .test.f32 residuals of the test rows)
 using Flux, Statistics, Random, Printf, Serialization, LinearAlgebra
 BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "4")))
@@ -18,14 +20,15 @@ const ROOT = normpath(joinpath(@__DIR__, ".."))
 ARM, FOLD, SEED = ARGS[1], parse(Int, ARGS[2]), parse(Int, ARGS[3]); EPOCHS = length(ARGS) >= 4 ? parse(Int, ARGS[4]) : 400
 HOLD, BLOCK, BATCH, MINVIS = 5, 30.0, 8192, 3
 FEATS = Dict("A" => ["n·S", "n·z", "S·z", "S·S"], "B" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v"])[ARM]
-name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)"
+TABLE = get(ENV, "TTC_TABLE", "tt_change_train")
+name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)" * (TABLE == "tt_change_train" ? "" : "_" * replace(TABLE, "tt_change_" => ""))
 outdir = joinpath(ROOT, "sweeps", "results_change"); mkpath(outdir)
 isfile(joinpath(outdir, "$name.jls")) && (println("$name: already done"); exit(0))
 
 D = joinpath(ROOT, "data")
-cols = filter(!isempty, readlines(joinpath(D, "tt_change_train.cols"))); nc = length(cols)
-raw = reinterpret(Float32, read(joinpath(D, "tt_change_train.f32"))); M = permutedims(reshape(raw, nc, :))   # rows × cols
-cell = reinterpret(Int64, read(joinpath(D, "tt_change_train.cell"))) |> collect
+cols = filter(!isempty, readlines(joinpath(D, "$TABLE.cols"))); nc = length(cols)
+raw = reinterpret(Float32, read(joinpath(D, "$TABLE.f32"))); M = permutedims(reshape(raw, nc, :))   # rows × cols
+cell = reinterpret(Int64, read(joinpath(D, "$TABLE.cell"))) |> collect
 col(n) = Float64.(M[:, findfirst(==(n), cols)])
 t, c, cz = col("t_mid"), col("c"), col("cz")
 blk = floor.(Int, (t .- minimum(t)) ./ BLOCK); istest = blk .% HOLD .== FOLD
@@ -77,9 +80,9 @@ function test_resid(p)
 end
 rrms(v) = (w = filter(isfinite, v); 1.4826 * median(abs.(w .- median(w))))
 predict(m) = Float64.(vec(m(Xs))) .* sc
-rZ = test_resid(cz); rZn = rrms(rZ)
+rZ = test_resid(cz); rZn = rrms(rZ); rK = test_resid(cz ./ 1.165); rKn = rrms(rK)
 r0 = test_resid(zeros(length(c))); r0n = rrms(r0)
-@printf("baselines on the test visits (robust rms, MJy/sr): no change %.5f, SPHEREx ZODI %.5f\n", r0n, rZn)
+@printf("baselines on the test visits (robust rms, MJy/sr): no change %.5f, SPHEREx ZODI %.5f, ZODI/1.165 %.5f\n", r0n, rZn, rKn)
 
 opt = Flux.setup(Adam(2f-3), model); rng = MersenneTwister(SEED)
 hist = NamedTuple[]; t0 = time()
@@ -101,15 +104,17 @@ for ep in 1:EPOCHS
 end
 p = predict(model); rN = test_resid(p)
 ok = isfinite.(rN) .& isfinite.(rZ)
-beat = mean(abs.(rN[ok]) .< abs.(rZ[ok]))
+beat = mean(abs.(rN[ok]) .< abs.(rZ[ok])); beatK = mean(abs.(rN[ok]) .< abs.(rK[ok]))
 @printf("DONE %s: test robust rms network %.5f, ZODI %.5f, no change %.5f MJy/sr; median |r| %.5f vs %.5f; network closer on %.1f%% of test rows\n",
         name, rrms(rN[ok]), rrms(rZ[ok]), rrms(r0[ok]), median(abs.(rN[ok])), median(abs.(rZ[ok])), 100beat)
 res = (name=name, arm=ARM, fold=FOLD, seed=SEED, epochs=EPOCHS, feats=FEATS, μ=μ, σ=σ, sc=sc, state=Flux.state(model), hist=hist,
-       rms_net=rrms(rN[ok]), rms_zodi=rrms(rZ[ok]), rms_none=rrms(r0[ok]), beat=beat, minutes=(time() - t0) / 60)
+       rms_net=rrms(rN[ok]), rms_zodi=rrms(rZ[ok]), rms_none=rrms(r0[ok]), beat=beat, rms_kelsall=rrms(rK[ok]), beat_kelsall=beatK,
+       table=TABLE, minutes=(time() - t0) / 60)
 tmp = joinpath(outdir, "$name.jls.part"); serialize(tmp, res); mv(tmp, joinpath(outdir, "$name.jls"); force=true)
 # test rows: cell, t, c, network residual, ZODI residual, prediction (Float32 except the cell)
 k = findall(ok)
 open(joinpath(outdir, "$name.test.f32"), "w") do io
     write(io, Float32.(hcat(t[k], c[k], rN[k], rZ[k], p[k], col("elat")[k], col("elon")[k], col("f5")[k])'))
 end
+@printf("vs ZODI/1.165: %.5f, network closer on %.1f%%\n", rrms(rK[ok]), 100beatK)
 println("wrote ", length(k), " test rows")

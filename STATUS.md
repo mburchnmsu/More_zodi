@@ -1,5 +1,5 @@
 # More_zodi status
-Updated: 2026-11-23, DESKTOP-BBASC81
+Updated: 2026-11-29, DESKTOP-BBASC81
 
 ## Headline
 Round 34 is complete. Training the parallax dust-band model for **2000 epochs instead of 500** gives the best 500-day
@@ -53,6 +53,10 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   ZODI 0.0140, arm A 0.0220. Arm A loses in all 10 (1.6× ZODI; overfits after epoch 50). B better in 83% of 6° sky bins;
   ties at the ecliptic poles, worse in a few low-latitude patches. ZODI drifts ±0.007 over time, B stays flat; both drift
   up to +0.02 above 5.0 μm (shared, so not the α scaling). Figures: figures/11232026_task6_{folds,maps,lambda}.png.
+  **Correction Nov 29 (sweeps/rescore_zodi_scale.jl):** most of that margin is ZODI's ×1.165 scale. Against ZODI/1.165
+  (= Kelsall, which matches the measured change) arm B wins by only ~7%: 0.0096 vs 0.0103 (fitted scale 0.91: 0.0104),
+  closer on 53% of visits (49.5–55% per fold). Arm A loses to every version. Arm B uses v̂_E, which card 2 excluded.
+  Whole-sky table built (prep job 3011: 47.6M rows, 2.97M cells, data/tt_change_all.*); whole-sky training on hold.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)
