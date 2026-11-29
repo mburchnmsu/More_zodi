@@ -76,7 +76,7 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Title:** What are the 4 orange lines?
 - **Figure:** `figures/11042026_talltable_nep.png` (in-image title; no notitle copy)
 - **Caption:** At the north ecliptic pole each orange line is the SPHEREx zodi model at one of the 4 wavelengths the pole is seen at, so the 4 lines are 4 wavelengths, not 4 different models.
-- **Notes:** ZODI scales with λ; zodi rises ~12% across 4.9–5.1 μm.
+- **Notes:** ZODI scales with λ as about λ^−6.1: the 4 lines differ by ~13% top to bottom (0.556 vs 0.490 MJy/sr at the peak), as expected for the NEP's 4.90–5.00 μm span; across the full 4.9–5.1 μm the rise is ~28%.
 
 ## 6. Task 6: The setup
 - **Type:** big-title slide
@@ -89,12 +89,12 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Type:** figure + table
 - **Title:** How do we compare to ZODI?
 - **Figure:** `figures/11292026_task6_folds_notitle.png`
-- **Caption:** Each point is one held-out fold: arm B beats ZODI/1.165 (= Kelsall) in every fold, but only by ~7%; most of the 32% we first reported came from ZODI's ×1.165 scale.
+- **Caption:** Each point is one held-out fold: arm B beats ZODI/1.165 (≈ Kelsall) in every fold, but only by ~7%; most of the 32% we first reported came from ZODI's ×1.165 scale.
 - **Table** (robust rms of the change on 1.36M held-out visits, MJy/sr):
 
 | comparison | ZODI version | arm B | Change |
 |---|---|---|---|
-| vs ZODI/1.165 (= Kelsall) | 0.0103 | 0.0096 | −7% (B closer on 53% of visits) |
+| vs ZODI/1.165 (≈ Kelsall) | 0.0103 | 0.0096 | −7% (B closer on 53% of visits) |
 | vs ZODI × fitted scale (0.91) | 0.0104 | 0.0096 | −8% (53%) |
 | vs ZODI as published | 0.0140 | 0.0096 | −32% (61%) |
 | arm A (card inputs) vs ZODI/1.165 | 0.0103 | 0.0220 | 2.1× worse |
@@ -104,8 +104,8 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 ## 8. Task 6: Why the card's model loses
 - **Type:** big-title slide
 - **Title (3 lines):** Dot products alone / can't tell leading / from trailing
-- **Figure (right):** `figures/11212026_r49_earth2d_moll.png` (middle column, no-angle model)
-- **Caption:** The card's inputs (n·S, n·z, S·z, S·S) don't change under a mirror flip through the plane of Ŝ and ẑ, so arm A loses to every ZODI; arm B wins only because it adds Earth's velocity direction, which the card excluded.
+- **Figure:** none (the round 49 Kelsall map is on slide 12)
+- **Caption:** The card's inputs (n·S, n·z, S·z, S·S) don't change under a mirror flip through the plane of Ŝ and ẑ, so arm A can't tell ahead of Earth from behind and loses to every ZODI, while arm B wins only by adding Earth's velocity direction, which the card excluded.
 - **Notes:** n·v̂_E puts the handedness back: ahead of Earth vs behind Earth. Arm A also overfits; its test error is lowest at epoch 50.
 
 ## 9. Task 6: Where on the sky?
@@ -120,7 +120,7 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Title:** Is leaving out λ hurting us?
 - **Figure:** `figures/11292026_task6_lambda_notitle.png`
 - **Caption:** Left: residual vs wavelength. Every model rises by +0.02 MJy/sr past 5.0 μm, so that comes from the data, not our scaling; right: residual vs time, where ZODI drifts and we stay flat.
-- **Notes:** The tall table has pixels out to 5.025 μm, past the nominal D6 edge of 5.01 μm: 17.6% of visits have median λ above 5.00 μm and 6% above 5.01. ZODI/1.165 drifts from +0.005 to −0.004 MJy/sr over the mission; arm B stays within ±0.002.
+- **Notes:** The tall table has pixels out to 5.025 μm, past the nominal D6 edge of 5.01 μm: 17.6% of visits have median λ above 5.00 μm and 6% above 5.01. ZODI/1.165 drifts from +0.005 to −0.004 MJy/sr over the mission; arm B stays mostly within ±0.002 and never beyond ±0.006 (−0.006 near MJD 60805, −0.004 near 61040, +0.004 at the end).
 
 ## 11. Task 6: The full-sky full model (placeholder)
 - **Type:** figure + table

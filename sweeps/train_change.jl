@@ -13,7 +13,7 @@
 # SPHEREx ZODI scored on the same footing with its own change cz (realdata/tt_change.py) in place of f.
 #   julia --project=. -t 4 sweeps/train_change.jl ARM FOLD SEED [EPOCHS=400]
 #   TTC_TABLE=tt_change_all (whole sky, Nov 29) reads data/tt_change_all.* and adds _all to the run name
-# Also scored against ZODI/1.165 (= Kelsall; the measured change matches Kelsall at ×~1.0, Weeks 13–14), hub question Nov 29.
+# Also scored against ZODI/1.165 (≈ Kelsall; the measured change matches Kelsall at ×~1.0, Weeks 13–14), hub question Nov 29.
 #   → sweeps/results_change/chg_<ARM>_f<FOLD>_s<SEED>_e<EPOCHS>.jls (+ .test.f32 residuals of the test rows)
 using Flux, Statistics, Random, Printf, Serialization, LinearAlgebra
 BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "4")))

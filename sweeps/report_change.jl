@@ -1,5 +1,5 @@
 # Week 15 task 6 report: the change-only geometric network (sweeps/train_change.jl, Colibrí job 1274) against SPHEREx ZODI,
-# both as published and divided by 1.165 (= Kelsall, which matches the measured change; hub question Nov 29).
+# both as published and divided by 1.165 (≈ Kelsall; SPHEREx ZODI = Kelsall × 1.165 plus 1–2% geometric terms, Week 14; Kelsall matches the measured change; hub question Nov 29).
 # Needs sweeps/results_change/chg_{A,B}_f*_s*_e300.jls (the 20 stride-32 runs) and the seed-42 *.test.f32, plus
 # data/tt_change_train.* (each test row's wavelength and the ZODI change cz, which the test files do not carry: the test
 # rows are, in table order, the test visits of the cells with ≥ 3 training visits, exactly as train_change.jl selects them).
@@ -64,7 +64,7 @@ for (a, cl, m, o) in (("A", :gray50, :circle, -0.15), ("B", :firebrick, :diamond
 end
 z = sort(unique([(r.fold, r.rms_zodi) for r in runs]))
 scatter!(ax, first.(z), last.(z), color=:deepskyblue, marker=:hline, markersize=28, label="SPHEREx ZODI as published")
-scatter!(ax, 0:4, foldK, color=:darkorange, marker=:hline, markersize=28, label="ZODI / 1.165 (= Kelsall)")
+scatter!(ax, 0:4, foldK, color=:darkorange, marker=:hline, markersize=28, label="ZODI / 1.165 (≈ Kelsall)")
 ylims!(ax, 0, 0.03)
 Legend(fig[2, 1], ax, orientation=:horizontal, nbanks=2, framevisible=false)
 save_two(fig, "11292026_task6_folds", [ax])
