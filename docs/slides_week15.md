@@ -76,7 +76,7 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Title:** What are the 4 orange lines?
 - **Figure:** `figures/11042026_talltable_nep.png` (in-image title; no notitle copy)
 - **Caption:** At the north ecliptic pole each orange line is the SPHEREx zodi model at one of the 4 wavelengths the pole is seen at, so the 4 lines are 4 wavelengths, not 4 different models.
-- **Notes:** ZODI scales with λ as about λ^−6.1: the 4 lines differ by ~13% top to bottom (0.556 vs 0.490 MJy/sr at the peak), as expected for the NEP's 4.90–5.00 μm span; across the full 4.9–5.1 μm the rise is ~28%.
+- **Notes:** ZODI scales with λ as about λ^6.1 (brighter at longer wavelength): the 4 lines differ by ~13% top to bottom (0.556 vs 0.490 MJy/sr at the peak), as expected for the NEP's 4.90–5.00 μm span; across the full 4.9–5.1 μm the rise is ~28%.
 
 ## 6. Task 6: The setup
 - **Type:** big-title slide
