@@ -19,7 +19,7 @@
 # validation set (default days 14–16 of 30, 10% of training rows, so every orbital phase stays in training). They are
 # left out of the loss, the standardization and the target scale; scored every epoch like the test (offset = the cell's
 # median residual over its fit visits); the epoch with the lowest validation error is kept and scored once on the test
-# blocks (offset from all training-block visits, fit + validation, as before). Stops after TTC_PATIENCE (15) epochs
+# blocks (offset from all training-block visits, fit + validation, as before). Stops after TTC_PATIENCE (10) epochs
 # with no gain. The test error per epoch is logged as a diagnostic only. Run name gets the suffix _v.
 using Flux, Statistics, Random, Printf, Serialization, LinearAlgebra
 BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "4")))
@@ -32,7 +32,7 @@ FEATS = Dict("A" => ["n·S", "n·z", "S·z", "S·S"], "B" => ["n·S", "n·z", "S
 TABLE = get(ENV, "TTC_TABLE", "tt_change_train")
 VAL = get(ENV, "TTC_VAL", "0") == "1"
 VAL_D0, VAL_D1 = parse(Float64, get(ENV, "VAL_D0", "14")), parse(Float64, get(ENV, "VAL_D1", "17"))
-PATIENCE = parse(Int, get(ENV, "TTC_PATIENCE", "15"))
+PATIENCE = parse(Int, get(ENV, "TTC_PATIENCE", "10"))
 name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)" * (TABLE == "tt_change_train" ? "" : "_" * replace(TABLE, "tt_change_" => "")) *
        (VAL ? "_v" : "")
 outdir = joinpath(ROOT, "sweeps", "results_change"); mkpath(outdir)

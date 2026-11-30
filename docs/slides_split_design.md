@@ -41,9 +41,9 @@ validation split (step 1). Code: realdata/tt_change.py (target), sweeps/train_ch
 - **Body:**
   - Training: the loss sees only the training (blue) days
   - Every epoch: score the validation (yellow) days; keep the best model
-  - Stop after 15 epochs with no improvement
+  - Stop after 10 epochs with no improvement
   - End: score the kept model on the test (red) blocks, once
-- **Notes:** In the first full-sky runs (job 3018) the test error was lowest at epoch 25 and rose by epoch 100; choosing epoch 25 from that curve would have peeked at the test set. Validation days sit next to training days, so the validation error is a little optimistic, but it is only used to rank epochs.
+- **Notes:** In the first full-sky runs (job 3018, 100 epochs, no validation) the test error was lowest at epoch 25 and rose by epoch 100; choosing epoch 25 from that curve would have peeked at the test set. Validation days sit next to training days, so the validation error is a little optimistic, but it is only used to rank epochs.
 
 ## 5. How is ZODI scored?
 - **Type:** text slide
@@ -58,10 +58,10 @@ validation split (step 1). Code: realdata/tt_change.py (target), sweeps/train_ch
 ## 6. Why ZODI/1.165?
 - **Type:** text slide
 - **Title:** Why divide ZODI by 1.165?
-- **Caption:** SPHEREx's ZODI is Kelsall × 1.165, but the measured change matches Kelsall at ×1.0, so ZODI/1.165 is the fair baseline, and against it our margin is 9%, not 32%.
+- **Caption:** SPHEREx's ZODI is Kelsall × 1.165, but the measured change matches Kelsall at ×1.0, so ZODI/1.165 is the fair baseline, and against it our margin is 9%, not 32% (100-epoch runs, job 3018; to be replaced by the step 1 result).
 - **Body:**
   - SPHEREx ZODI = Kelsall × 1.165 + 1–2% geometric terms (Week 14)
   - Measured change vs Kelsall: ×~1.0 (NEP amplitude 0.148 measured vs 0.144 Kelsall)
   - So ZODI as published overstates every change by ~16% and is too easy to beat
-  - A scale fitted on the training visits gives 0.91, close to 1/1.165 = 0.86, and the same result
-- **Notes:** Full sky, arm F: 0.0093 vs ZODI/1.165 0.0102 (−9%) and vs ZODI as published 0.0137 (−32%). We report both, and headline the 9%.
+  - A scale fitted on the training visits (arm B, every 32nd partition) gives 0.91, close to 1/1.165 = 0.86, and the same result
+- **Notes:** Full sky, arm F, 100 epochs without validation (job 3018; placeholder until the step 1 runs): 0.0093 vs ZODI/1.165 0.0102 (−9%) and vs ZODI as published 0.0137 (−32%). We report both, and headline the ZODI/1.165 margin.
