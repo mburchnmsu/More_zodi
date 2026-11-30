@@ -15,6 +15,12 @@
 #   TTC_TABLE=tt_change_all (whole sky, Nov 29) reads data/tt_change_all.* and adds _all to the run name
 # Also scored against ZODI/1.165 (≈ Kelsall; the measured change matches Kelsall at ×~1.0, Weeks 13–14), hub question Nov 29.
 #   → sweeps/results_change/chg_<ARM>_f<FOLD>_s<SEED>_e<EPOCHS>.jls (+ .test.f32 residuals of the test rows)
+# Early stopping done fairly (TTC_VAL=1, Nov 29, the user's step 1): days [VAL_D0, VAL_D1) of EVERY training block are a
+# validation set (default days 14–16 of 30, 10% of training rows, so every orbital phase stays in training). They are
+# left out of the loss, the standardization and the target scale; scored every epoch like the test (offset = the cell's
+# median residual over its fit visits); the epoch with the lowest validation error is kept and scored once on the test
+# blocks (offset from all training-block visits, fit + validation, as before). Stops after TTC_PATIENCE (15) epochs
+# with no gain. The test error per epoch is logged as a diagnostic only. Run name gets the suffix _v.
 using Flux, Statistics, Random, Printf, Serialization, LinearAlgebra
 BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "4")))
 const ROOT = normpath(joinpath(@__DIR__, ".."))
@@ -24,7 +30,11 @@ FEATS = Dict("A" => ["n·S", "n·z", "S·z", "S·S"], "B" => ["n·S", "n·z", "S
              # F (Nov 29, the user): the onboarding full registry incl. stretch goals, no δ̂ (no SPHEREx orbit in the tall table)
              "F" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v", "n·x", "n·y", "S·x", "S·y", "n·J", "S·J", "n·M"])[ARM]
 TABLE = get(ENV, "TTC_TABLE", "tt_change_train")
-name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)" * (TABLE == "tt_change_train" ? "" : "_" * replace(TABLE, "tt_change_" => ""))
+VAL = get(ENV, "TTC_VAL", "0") == "1"
+VAL_D0, VAL_D1 = parse(Float64, get(ENV, "VAL_D0", "14")), parse(Float64, get(ENV, "VAL_D1", "17"))
+PATIENCE = parse(Int, get(ENV, "TTC_PATIENCE", "15"))
+name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)" * (TABLE == "tt_change_train" ? "" : "_" * replace(TABLE, "tt_change_" => "")) *
+       (VAL ? "_v" : "")
 outdir = joinpath(ROOT, "sweeps", "results_change"); mkpath(outdir)
 isfile(joinpath(outdir, "$name.jls")) && (println("$name: already done"); exit(0))
 
@@ -35,23 +45,27 @@ cell = reinterpret(Int64, read(joinpath(D, "$TABLE.cell"))) |> collect
 col(n) = Float64.(M[:, findfirst(==(n), cols)])
 t, c, cz = col("t_mid"), col("c"), col("cz")
 blk = floor.(Int, (t .- minimum(t)) ./ BLOCK); istest = blk .% HOLD .== FOLD
-# cells (rows are sorted by cell): keep cells with ≥ MINVIS training visits and ≥ 1 test visit for scoring
+dib = (t .- minimum(t)) .- BLOCK .* blk                                    # day within the 30-day block
+isval = VAL ? (.!istest .& (VAL_D0 .<= dib .< VAL_D1)) : falses(length(t))
+isfit = .!istest .& .!isval                                                # rows the loss sees
+# cells (rows are sorted by cell): keep cells with ≥ MINVIS training-block visits and ≥ 1 test visit for scoring
 starts = [1; findall(diff(cell) .!= 0) .+ 1]; stops = [starts[2:end] .- 1; length(cell)]
-keepcell = [count(.!istest[a:b]) >= MINVIS for (a, b) in zip(starts, stops)]
-@printf("%s: %d rows, %d cells (%d with ≥ %d training visits); test rows %d (%.1f%%)\n", name, length(c), length(starts),
-        sum(keepcell), MINVIS, sum(istest), 100mean(istest))
+keepcell = [count(.!istest[a:b]) >= MINVIS for (a, b) in zip(starts, stops)]   # same scored cells with or without validation
+fitcell = [k && count(isfit[a:b]) >= 2 for (k, a, b) in zip(keepcell, starts, stops)]   # cells the loss uses
+@printf("%s: %d rows, %d cells (%d with ≥ %d training visits); test rows %d (%.1f%%), validation rows %d (%.1f%% of training)\n",
+        name, length(c), length(starts), sum(keepcell), MINVIS, sum(istest), 100mean(istest), sum(isval), 100sum(isval) / sum(.!istest))
 
 X = reduce(hcat, [col(f) for f in FEATS])
-tr_rows = reduce(vcat, [collect(a:b)[.!istest[a:b]] for (a, b, k) in zip(starts, stops, keepcell) if k])
+tr_rows = reduce(vcat, [collect(a:b)[isfit[a:b]] for (a, b, k) in zip(starts, stops, fitcell) if k])
 μ = vec(median(X[tr_rows, :], dims=1)); σ = [(quantile(X[tr_rows, j], 0.75) - quantile(X[tr_rows, j], 0.25)) / 1.349 for j in axes(X, 2)]
 σ[σ .== 0] .= 1
 Xs = Float32.(((X .- μ') ./ σ')')                                          # features × rows
-cdm = reduce(vcat, [c[g] .- mean(c[g]) for g in (collect(a:b)[.!istest[a:b]] for (a, b, k) in zip(starts, stops, keepcell) if k)])
+cdm = reduce(vcat, [c[g] .- mean(c[g]) for g in (collect(a:b)[isfit[a:b]] for (a, b, k) in zip(starts, stops, fitcell) if k)])
 sc = 1.4826 * median(abs.(cdm))                                            # target scale: spread of the change (MJy/sr)
 y = Float32.(c ./ sc)
 @printf("features %s; target scale %.5f MJy/sr\n", join(FEATS, ", "), sc)
 # training groups: each kept cell's training rows
-groups = [collect(a:b)[.!istest[a:b]] for (a, b, k) in zip(starts, stops, keepcell) if k]
+groups = [collect(a:b)[isfit[a:b]] for (a, b, k) in zip(starts, stops, fitcell) if k]
 
 Random.seed!(SEED)
 model = Chain(Dense(length(FEATS) => 64, gelu), Dense(64 => 64, gelu), Dense(64 => 32, gelu), Dense(32 => 16, gelu), Dense(16 => 1))
@@ -81,6 +95,17 @@ function test_resid(p)
     end
     rt
 end
+"""Validation residuals: r on the validation visits minus the cell's median r over its fit visits."""
+function val_resid(p)
+    rt = fill(NaN, length(c))
+    for (a, b, k) in zip(starts, stops, keepcell)
+        k || continue
+        v = isval[a:b]; (any(v) && any(isfit[a:b])) || continue
+        r = c[a:b] .- p[a:b]
+        rt[(a:b)[v]] .= r[v] .- median(r[isfit[a:b]])
+    end
+    rt
+end
 rrms(v) = (w = filter(isfinite, v); 1.4826 * median(abs.(w .- median(w))))
 predict(m) = Float64.(vec(m(Xs))) .* sc
 rZ = test_resid(cz); rZn = rrms(rZ); rK = test_resid(cz ./ 1.165); rKn = rrms(rK)
@@ -89,6 +114,8 @@ r0 = test_resid(zeros(length(c))); r0n = rrms(r0)
 
 opt = Flux.setup(Adam(2f-3), model); rng = MersenneTwister(SEED)
 hist = NamedTuple[]; t0 = time()
+best_state, best_ep, best_val = deepcopy(Flux.state(model)), 0, Inf
+VAL && @printf("validation, ZODI/1.165 on the same visits: %.5f MJy/sr\n", rrms(val_resid(cz ./ 1.165)))
 for ep in 1:EPOCHS
     lr = ep <= ceil(Int, 0.05EPOCHS) ? 2f-3 * ep / ceil(Int, 0.05EPOCHS) : 2f-3 * Float32(0.5 * (1 + cos(π * (ep - 0.05EPOCHS) / (0.95EPOCHS)))) + 1f-6
     Flux.adjust!(opt, lr)
@@ -100,11 +127,20 @@ for ep in 1:EPOCHS
         l, gr = Flux.withgradient(m -> closs(m, xb, yb, gid, cnt), model)
         Flux.update!(opt, model, gr[1]); tl += l; nb += 1
     end
-    if ep % 25 == 0 || ep == EPOCHS
+    if VAL                                                  # every epoch: validation picks the model; test logged only
+        global best_state, best_ep, best_val
+        te = time(); pe = predict(model); rv = rrms(val_resid(pe)); rt = rrms(test_resid(pe))
+        push!(hist, (ep=ep, train=tl / nb, val=rv, test=rt))
+        rv < best_val && ((best_state, best_ep, best_val) = (deepcopy(Flux.state(model)), ep, rv))
+        @printf("ep %4d  lr %.2e  train loss %.4f  val %.5f  (test %.5f, diagnostic)  best ep %d  %.0f s (eval %.0f s)\n",
+                ep, lr, tl / nb, rv, rt, best_ep, time() - t0, time() - te)
+        ep - best_ep >= PATIENCE && (println("no validation gain for $PATIENCE epochs: stop"); break)
+    elseif ep % 25 == 0 || ep == EPOCHS
         rN = test_resid(predict(model)); push!(hist, (ep=ep, train=tl / nb, test=rrms(rN)))
         @printf("ep %4d  lr %.2e  train loss %.4f  test robust rms %.5f MJy/sr (ZODI %.5f)  %.0f s\n", ep, lr, tl / nb, rrms(rN), rZn, time() - t0)
     end
 end
+VAL && (Flux.loadmodel!(model, best_state); @printf("kept epoch %d (validation %.5f)\n", best_ep, best_val))
 p = predict(model); rN = test_resid(p)
 ok = isfinite.(rN) .& isfinite.(rZ)
 beat = mean(abs.(rN[ok]) .< abs.(rZ[ok])); beatK = mean(abs.(rN[ok]) .< abs.(rK[ok]))
@@ -112,7 +148,7 @@ beat = mean(abs.(rN[ok]) .< abs.(rZ[ok])); beatK = mean(abs.(rN[ok]) .< abs.(rK[
         name, rrms(rN[ok]), rrms(rZ[ok]), rrms(r0[ok]), median(abs.(rN[ok])), median(abs.(rZ[ok])), 100beat)
 res = (name=name, arm=ARM, fold=FOLD, seed=SEED, epochs=EPOCHS, feats=FEATS, μ=μ, σ=σ, sc=sc, state=Flux.state(model), hist=hist,
        rms_net=rrms(rN[ok]), rms_zodi=rrms(rZ[ok]), rms_none=rrms(r0[ok]), beat=beat, rms_kelsall=rrms(rK[ok]), beat_kelsall=beatK,
-       table=TABLE, minutes=(time() - t0) / 60)
+       table=TABLE, minutes=(time() - t0) / 60, val=VAL, best_ep=best_ep, rms_val=best_val, val_days=(VAL_D0, VAL_D1))
 tmp = joinpath(outdir, "$name.jls.part"); serialize(tmp, res); mv(tmp, joinpath(outdir, "$name.jls"); force=true)
 # test rows: cell, t, c, network residual, ZODI residual, prediction (Float32 except the cell)
 k = findall(ok)
