@@ -69,7 +69,14 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   10-epoch chosen by mean validation error (0.007732 vs 0.007736, a tie). Arm F 0.0081 vs ZODI/1.165 0.0102 (−20%,
   closer on 59% of visits) and ZODI 0.0137 (−41%, 66%); wins all 10 runs (ratio 0.76–0.86, fold 3 weakest); best epochs
   3–10. So the 100-epoch runs (−9%) overtrained. Script sweeps/report_val.jl.
-  **Step 2, cell size 6.9′ vs 13.7′:** level-8 table re-extracted (array 3083, overnight), then 10 runs; pending.
+  **Step 2, cell size 6.9′ vs 13.7′ (done Nov 30):** level-8 extraction array 3083 (57,702 files), table job 3252
+  (15.1M rows, 751,735 cells), 10 runs array 3253 (10-epoch schedule, same validation and stopping), report job 3270
+  (sweeps/report_cellsize.jl, figures/11302026_cellsize_noise.png). Cell size makes almost no difference:
+  F/(ZODI/1.165) 0.798 at 6.9′ vs 0.794 at 13.7′ (F 0.00814 → 0.00799, −2%). Pixel noise is only 4–9% of the residual
+  variance at the median cell (fit var = a/n_kept + b); the floor √b is the same at both sizes (F 0.0073 vs 0.0075,
+  ZODI/1.165 0.0095 vs 0.0096), so the remaining error is model/sky structure, not pixel noise. Fold 3 is no longer the
+  weakest at 13.7′. Median n_kept 2,316 → 6,103 (2.6×, masking). Caveat: n_kept also tracks sky position, so the a/b
+  split is approximate. Level 9 stays the default unless the user says otherwise.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)
