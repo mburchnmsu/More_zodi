@@ -64,6 +64,12 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   of 6° bins). Held-out error was lowest at epoch 25 in every run (0.0086) and rose after that, so 100 epochs overtrains;
   reported at epoch 100. Arm A on the full sky not run (the user's choice): see round 49. Figures:
   figures/11292026_fullsky_F_{maps,folds,lambda,epochs}.png; script sweeps/report_fullsky.jl.
+  **Step 1, early stopping (Nov 29, the user's go; array 3057):** validation = days 14–16 of every training block (10% of
+  training rows), best validation epoch kept and scored once on the unchanged test blocks; 10- and 30-epoch schedules,
+  10-epoch chosen by mean validation error (0.007732 vs 0.007736, a tie). Arm F 0.0081 vs ZODI/1.165 0.0102 (−20%,
+  closer on 59% of visits) and ZODI 0.0137 (−41%, 66%); wins all 10 runs (ratio 0.76–0.86, fold 3 weakest); best epochs
+  3–10. So the 100-epoch runs (−9%) overtrained. Script sweeps/report_val.jl.
+  **Step 2, cell size 6.9′ vs 13.7′:** level-8 table re-extracted (array 3083, overnight), then 10 runs; pending.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)

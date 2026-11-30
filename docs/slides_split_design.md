@@ -43,7 +43,7 @@ validation split (step 1). Code: realdata/tt_change.py (target), sweeps/train_ch
   - Every epoch: score the validation (yellow) days; keep the best model
   - Stop after 10 epochs with no improvement
   - End: score the kept model on the test (red) blocks, once
-- **Notes:** In the first full-sky runs (job 3018, 100 epochs, no validation) the test error was lowest at epoch 25 and rose by epoch 100; choosing epoch 25 from that curve would have peeked at the test set. Validation days sit next to training days, so the validation error is a little optimistic, but it is only used to rank epochs.
+- **Notes:** In the first full-sky runs (job 3018, 100 epochs, no validation) the test error was lowest at epoch 25 and rose by epoch 100 (−9% vs ZODI/1.165 at epoch 100, against −20% with early stopping); choosing epoch 25 from that curve would have peeked at the test set. Validation days sit next to training days, so the validation error is a little optimistic, but it is only used to rank epochs.
 
 ## 5. How is ZODI scored?
 - **Type:** text slide
@@ -58,10 +58,10 @@ validation split (step 1). Code: realdata/tt_change.py (target), sweeps/train_ch
 ## 6. Why ZODI/1.165?
 - **Type:** text slide
 - **Title:** Why divide ZODI by 1.165?
-- **Caption:** SPHEREx's ZODI is Kelsall × 1.165, but the measured change matches Kelsall at ×1.0, so ZODI/1.165 is the fair baseline, and against it our margin is 9%, not 32% (100-epoch runs, job 3018; to be replaced by the step 1 result).
+- **Caption:** SPHEREx's ZODI is Kelsall × 1.165, but the measured change matches Kelsall at ×1.0, so ZODI/1.165 is the fair baseline, and against it our margin is 20%, not 41%.
 - **Body:**
   - SPHEREx ZODI = Kelsall × 1.165 + 1–2% geometric terms (Week 14)
   - Measured change vs Kelsall: ×~1.0 (NEP amplitude 0.148 measured vs 0.144 Kelsall)
   - So ZODI as published overstates every change by ~16% and is too easy to beat
   - A scale fitted on the training visits (arm B, every 32nd partition) gives 0.91, close to 1/1.165 = 0.86, and the same result
-- **Notes:** Full sky, arm F, 100 epochs without validation (job 3018; placeholder until the step 1 runs): 0.0093 vs ZODI/1.165 0.0102 (−9%) and vs ZODI as published 0.0137 (−32%). We report both, and headline the ZODI/1.165 margin.
+- **Notes:** Full sky, arm F with early stopping (array 3057; 10-epoch schedule, chosen by validation; 5 folds × 2 seeds): 0.0081 vs ZODI/1.165 0.0102 (−20%, closer on 59% of visits) and vs ZODI as published 0.0137 (−41%, 66%); F wins in all 10 runs (F/(ZODI/1.165) 0.76–0.86, fold 3 weakest). We report both, and headline the ZODI/1.165 margin. The 100-epoch runs without validation (job 3018) gave only −9%: they overtrained.
