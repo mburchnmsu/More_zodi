@@ -126,16 +126,17 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Type:** figure + table
 - **Title:** What does the whole sky give us?
 - **Figure:** `figures/11292026_fullsky_F_maps.png` (Mollweide, ecliptic; panel titles name each map, so use this one, not the notitle copy)
-- **Caption:** With all 14 geometric inputs on the whole sky we beat ZODI/1.165 by 9% (0.0093 vs 0.0102 MJy/sr), winning most along the ecliptic and losing at mid latitudes and along the edges of the Galactic plane, so the extra inputs and 32× more data add only ~2 points over arm B.
+- **Caption:** Error maps for our model and both ZODIs (left) and where we win (right): with all 14 inputs on the whole sky we beat ZODI/1.165 by 9%, mostly near the ecliptic, adding only ~2 points over arm B.
 - **Table** (robust rms of the change on 43.6M held-out visits, MJy/sr; mean of 10 runs):
 
 | comparison | ZODI version | full model (arm F) | Change |
 |---|---|---|---|
 | vs ZODI/1.165 (≈ Kelsall) | 0.0102 | 0.0093 | −9% (F closer on 54% of visits) |
-| vs ZODI as published | 0.0137 | 0.0093 | −32% (62%) |
-| arm A (card inputs), simulated Kelsall, round 49 | all inputs 0.0135% | card only 1.23% | 91× worse |
+| vs ZODI as published | 0.0137 | 0.0093 | −32% (F closer on 62% of visits) |
 
-- **Notes:** 47.6M rows (every partition, 2.97M cells). The 14 inputs are the base set + Earth velocity + x̂, ŷ + Jupiter + Moon; no δ̂ (the tall table has no SPHEREx orbit) and no λ. Arm F, 100 epochs, 5 folds × 2 seeds, Colibrí job 3018 (2.4–2.9 h per run). F wins in all 10 runs except fold 3 seed 42, a tie (0.01034 vs 0.01029). In 6° bins F beats ZODI/1.165 in 69% and ZODI as published in 89%; only 7% of the bins where F loses are within 12° of the ecliptic. Held-out error was lowest at epoch 25 in every run (mean 0.0086, −16%) and rose after that (`figures/11292026_fullsky_F_epochs.png`); the table uses epoch 100, because picking the epoch by test error would peek at the test set. Arm A was not run on the full sky (the user's choice); its row is the simulated round 49 result.
+Arm A (card only): see slide 12, round 49 on simulated Kelsall.
+
+- **Notes:** The 14 inputs have no δ̂ (the tall table has no SPHEREx orbit) and no λ; F wins in 9 of 10 runs, and fold 3 seed 42 is a tie, beating ZODI/1.165 in 69% of 6° bins but losing at mid latitudes and along the edges of the Galactic plane. Held-out error was lowest at epoch 25 in every run (0.0086: −16% vs ZODI/1.165, −8% vs F's own epoch 100); the table uses epoch 100, since picking the epoch by test error would peek at the test set.
 
 ## 12. Task 3: The card's inputs on Kelsall
 - **Type:** figure slide
@@ -153,7 +154,7 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Type:** big-title slide (no figure)
 - **Title:** What should we do next?
 - **Caption / lines:**
-  - Is beating ZODI by ~7% acceptable when it needs V_Earth, which the card excluded?
+  - Is beating ZODI/1.165 by ~9% on the full sky acceptable when it needs V_Earth, which the card excluded?
   - Should we get SPHEREx's orbit from a public ephemeris so we can add δ̂ (Earthshine)?
   - May λ come back as an input?
 - **Notes:** Without δ̂ the full model can't see Earthshine directly. With λ, task 1's model was 1.5× better.
