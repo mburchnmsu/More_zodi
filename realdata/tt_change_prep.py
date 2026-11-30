@@ -5,13 +5,15 @@ the ecliptic frame: n̂ = level-9 cell centre (the tall table's HEALPix is equat
 ẑ = ecliptic pole, v̂_E = Earth's velocity direction.
     $TALLTABLE_PYTHON -u realdata/tt_change_prep.py [STRIDE] [STEM]   (STEM default tt_change_train; whole sky: 1 tt_change_all)
   → data/tt_change_train.f32 (Float32, row-major, columns in data/tt_change_train.cols) and data/tt_change_train.cell
-    (Int64 cell9 per row). Rows are sorted by cell9, then time."""
+    (Int64 cell9 per row). Rows are sorted by cell9, then time.
+  Level 8 (Nov 29, step 2): TTC_CELL=8 TTC_SRC=data/tt_change8 ... 1 tt_change_all8"""
 import os, sys
 from pathlib import Path
 import duckdb, numpy as np, healpy as hp
 
 R = Path(__file__).resolve().parent.parent
-SRC, STRIDE = R / "data" / "tt_change", int(sys.argv[1]) if len(sys.argv) > 1 else 32
+SRC = Path(os.environ.get("TTC_SRC", R / "data" / "tt_change")); STRIDE = int(sys.argv[1]) if len(sys.argv) > 1 else 32
+CELL = int(os.environ.get("TTC_CELL", "9"))          # cell level of the tt_change.py outputs (column cell9 holds it)
 STEM = sys.argv[2] if len(sys.argv) > 2 else "tt_change_train"
 DB = Path("/fs1/project/18-interstellar/data/talltable")
 parts = [l.strip() for l in open(DB / "parts.txt") if l.strip()][::STRIDE]
@@ -23,7 +25,7 @@ X = con.execute(f"""SELECT r.cell9, e.t_mid, r.c, r.cz, r.f5, r.z5, r.lam, r.n_k
     FROM read_parquet({files}) r JOIN read_csv('{R / "data" / "tt_change_ephem.csv"}') e USING (imageid)
     WHERE r.c IS NOT NULL AND r.n_kept >= 20 ORDER BY r.cell9, e.t_mid""").fetchnumpy()
 cell = X["cell9"].astype(np.int64)
-ra, dec = hp.pix2ang(512, cell, nest=True, lonlat=True)
+ra, dec = hp.pix2ang(2 ** CELL, cell, nest=True, lonlat=True)
 el, eb = hp.Rotator(coord=["C", "E"])(ra, dec, lonlat=True)
 n = np.vstack([np.cos(np.deg2rad(eb)) * np.cos(np.deg2rad(el)), np.cos(np.deg2rad(eb)) * np.sin(np.deg2rad(el)), np.sin(np.deg2rad(eb))])
 S = np.vstack([X["Sx"], X["Sy"], X["Sz"]]); v = np.vstack([X["vx"], X["vy"], X["vz"]]); v /= np.linalg.norm(v, axis=0)
