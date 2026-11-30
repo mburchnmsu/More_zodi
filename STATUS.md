@@ -56,7 +56,14 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   **Correction Nov 29 (sweeps/rescore_zodi_scale.jl):** most of that margin is ZODI's ×1.165 scale. Against ZODI/1.165
   (≈ Kelsall, which matches the measured change) arm B wins by only ~7%: 0.0096 vs 0.0103 (fitted scale 0.91: 0.0104),
   closer on 53% of visits (49.5–55% per fold). Arm A loses to every version. Arm B uses v̂_E, which card 2 excluded.
-  Whole-sky table built (prep job 3011: 47.6M rows, 2.97M cells, data/tt_change_all.*); whole-sky training on hold.
+  Whole-sky table built (prep job 3011: 47.6M rows, 2.97M cells, data/tt_change_all.*).
+  **Full sky, full model (Nov 29, the user's go; job 3018, report jobs 3044/3045):** arm F = 14 inputs (B + x̂, ŷ, Ĵ,
+  M̂; no δ̂, no λ), 100 epochs, 5 folds × 2 seeds. Mean of 10 runs: F 0.0093 vs ZODI/1.165 0.0102 (−9%) and ZODI as
+  published 0.0137 (−32%); closer than ZODI/1.165 on 54% of 43.6M held-out visits. Fold 3 seed 42 is a tie. F wins
+  along the ecliptic and loses at mid latitudes and along the edges of the Galactic plane (better than ZODI/1.165 in 69%
+  of 6° bins). Held-out error was lowest at epoch 25 in every run (0.0086) and rose after that, so 100 epochs overtrains;
+  reported at epoch 100. Arm A on the full sky not run (the user's choice): see round 49. Figures:
+  figures/11292026_fullsky_F_{maps,folds,lambda,epochs}.png; script sweeps/report_fullsky.jl.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)

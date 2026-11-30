@@ -51,7 +51,7 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 |---|---|---|---|
 | card inputs (arm A) | 4 | — | 7,105 |
 | arm B (+ Earth velocity) | 7 | — | 7,297 |
-| full registry (full sky, running) | 14 | — | 7,745 |
+| full registry (arm F, full sky) | 14 | — | 7,745 |
 | best simulated model | 12 | band layer 15 | 7,632 |
 | real-data best, with λ | 13 | band layer 15 | 7,696 |
 
@@ -122,19 +122,20 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 - **Caption:** Left: residual vs wavelength. Every model rises by +0.02 MJy/sr past 5.0 μm, so that comes from the data, not our scaling; right: residual vs time, where ZODI drifts and we stay flat.
 - **Notes:** The tall table has pixels out to 5.025 μm, past the nominal D6 edge of 5.01 μm: 17.6% of visits have median λ above 5.00 μm and 6% above 5.01. ZODI/1.165 drifts from +0.005 to −0.004 MJy/sr over the mission; arm B stays mostly within ±0.002 and never beyond ±0.006 (−0.006 near MJD 60805, −0.004 near 61040, +0.004 at the end).
 
-## 11. Task 6: The full-sky full model (placeholder)
+## 11. Task 6: The full-sky full model
 - **Type:** figure + table
 - **Title:** What does the whole sky give us?
-- **Figure:** `figures/<to come>_fullsky_F_maps_notitle.png` (Mollweide)
-- **Caption:** *(fill in when job 3018 finishes)*
-- **Table:**
+- **Figure:** `figures/11292026_fullsky_F_maps.png` (Mollweide, ecliptic; panel titles name each map, so use this one, not the notitle copy)
+- **Caption:** With all 14 geometric inputs on the whole sky we beat ZODI/1.165 by 9% (0.0093 vs 0.0102 MJy/sr), winning most along the ecliptic and losing at mid latitudes and along the edges of the Galactic plane, so the extra inputs and 32× more data add only ~2 points over arm B.
+- **Table** (robust rms of the change on 43.6M held-out visits, MJy/sr; mean of 10 runs):
 
-| comparison | ZODI version | full model | Change |
+| comparison | ZODI version | full model (arm F) | Change |
 |---|---|---|---|
-| vs ZODI/1.165 | … | … | … |
-| vs ZODI as published | … | … | … |
+| vs ZODI/1.165 (≈ Kelsall) | 0.0102 | 0.0093 | −9% (F closer on 54% of visits) |
+| vs ZODI as published | 0.0137 | 0.0093 | −32% (62%) |
+| arm A (card inputs), simulated Kelsall, round 49 | all inputs 0.0135% | card only 1.23% | 91× worse |
 
-- **Notes:** 47.6M rows (every partition, 2.97M cells). The 14 inputs are the base set + Earth velocity + x̂, ŷ + Jupiter + Moon; no δ̂ (the tall table has no SPHEREx orbit) and no λ. Model: arm F, 100 epochs, 5 folds × 2 seeds, Colibrí job 3018.
+- **Notes:** 47.6M rows (every partition, 2.97M cells). The 14 inputs are the base set + Earth velocity + x̂, ŷ + Jupiter + Moon; no δ̂ (the tall table has no SPHEREx orbit) and no λ. Arm F, 100 epochs, 5 folds × 2 seeds, Colibrí job 3018 (2.4–2.9 h per run). F wins in all 10 runs except fold 3 seed 42, a tie (0.01034 vs 0.01029). In 6° bins F beats ZODI/1.165 in 69% and ZODI as published in 89%; only 7% of the bins where F loses are within 12° of the ecliptic. Held-out error was lowest at epoch 25 in every run (mean 0.0086, −16%) and rose after that (`figures/11292026_fullsky_F_epochs.png`); the table uses epoch 100, because picking the epoch by test error would peek at the test set. Arm A was not run on the full sky (the user's choice); its row is the simulated round 49 result.
 
 ## 12. Task 3: The card's inputs on Kelsall
 - **Type:** figure slide
