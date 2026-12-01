@@ -201,3 +201,10 @@ Arm A (card only): see slide 13, round 49 on simulated Kelsall.
 - **Figure:** `figures/12012026_F_vs_zodi_notitle.png`
 - **Caption:** Left: measured change (dots), arm F (blue) and ZODI (orange) at three cells on held-out visits; right: arm F's change vs ZODI/1.165's on all 43.6M held-out visits, which track each other closely (r = 0.96) and differ by 0.0078 MJy/sr rms against a 0.035 MJy/sr spread in the change.
 - **Notes:** Each curve is the model's prediction plus its per-cell offset fitted on training visits, exactly as scored. Every visit is predicted by the run whose training left out its 30-day block (seed 42, 5 folds). Cells are the ones with the most held-out visits in each zone: NEP (903 visits; F 0.0045 vs ZODI/1.165 0.0059 MJy/sr rms against the measured change), ecliptic (34 visits; 0.019 vs 0.018, a near tie), mid-latitude (31 visits; 0.011 vs 0.014).
+
+## Backup C. Task 6: Where arm F and ZODI disagree
+- **Type:** figure slide (backup; next to the per-fold table)
+- **Title:** Where do we disagree with ZODI?
+- **Figure:** `figures/12012026_F_vs_zodi_map.png` (panel titles name each map, so use this one, not the notitle copy)
+- **Caption:** Robust rms of the difference between arm F's change and ZODI's per 6° bin (left, middle) and where F is closer to the data (right): the two disagree most near the ecliptic and where the Galactic plane crosses it, and there F is usually the one closer to the data.
+- **Notes:** Held-out visits, seed 42, 5 folds; bins with ≥ 50 visits (1,773). Robust rms about zero (1.4826 × median |difference|), so a bias counts as disagreement. vs ZODI/1.165: median 0.0097, 95th percentile 0.028 MJy/sr (plain rms: 0.014 and 0.052, pulled up by a few large visits); vs ZODI as published: 0.017 and 0.055. The top 5% (89 bins) lie within 12° of the ecliptic in 62% of cases (13% of all bins) and within 15° of the Galactic plane in 45% (23% of all bins); most are at ecliptic longitude 75–140°, plus 273–297° (both Galactic-plane crossings). F is closer to the data than ZODI/1.165 on a median 70% of visits in those bins, against 58% over all bins; only 2 hot bins favour ZODI (λ 93–99°, β +15° to +51°).
