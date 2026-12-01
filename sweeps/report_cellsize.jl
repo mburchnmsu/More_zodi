@@ -45,6 +45,11 @@ for (tab, lab) in (("all", "6.9′ (level 9)"), ("all8", "13.7′ (level 8)"))
     end
     fitab(y) = (A = hcat(xs, ones(length(xs))) .* sqrt.(w); A \ (y .* sqrt.(w)))
     ab = Dict("F" => fitab(vF), "Z/1.165" => fitab(vK), "Z" => fitab(vZ))
+    println("  bins (1/n, visits, share, var F, fit F, var Z/1.165, fit Z/1.165):")
+    for i in eachindex(xs)
+        @printf("    %.2e  %9d  %5.1f%%  %.3e %.3e  %.3e %.3e\n", xs[i], w[i], 100w[i] / sum(w), vF[i], ab["F"][1] * xs[i] + ab["F"][2],
+                vK[i], ab["Z/1.165"][1] * xs[i] + ab["Z/1.165"][2])
+    end
     for (k, (a, b)) in ab
         @printf("  %-8s a = %.3e (MJy/sr)² pixel, b = %.3e (MJy/sr)² → floor √b = %.5f MJy/sr; noise share at median n_kept %.0f: %.0f%%\n",
                 k, a, b, sqrt(max(b, 0)), median(N), 100 * (a / median(N)) / (a / median(N) + b))
@@ -54,17 +59,24 @@ for (tab, lab) in (("all", "6.9′ (level 9)"), ("all8", "13.7′ (level 8)"))
     out[tab] = (lab=lab, xs=xs, vF=vF, vK=vK, vZ=vZ, ab=ab)
     Mt = cell = nothing; GC.gc()
 end
-fig = Figure(size=(1000, 560))
+# colour = model (arm F light blue, ZODI/1.165 orange); marker + line style = cell size. Lines are the fits var = a/n + b
+# (weighted least squares in variance, weights = visits per bin, so the many-pixel bins that hold most visits dominate).
+const CF, CK = :deepskyblue, :darkorange
+fig = Figure(size=(1000, 600))
 ax = Axis(fig[1, 1], xlabel="1 / pixels kept in the cell", ylabel="variance of the change residual ((MJy/sr)²)", xscale=log10, yscale=log10,
           title="Residual variance vs pixels per cell: pixel noise (slope) and floor")
-for (tab, mk) in (("all", :circle), ("all8", :utriangle))
+for (tab, mk, ls) in (("all", :circle, :solid), ("all8", :utriangle, :dash))
     o = out[tab]
-    for (y, k, cl) in ((o.vF, "F", :tomato), (o.vK, "Z/1.165", :darkorange))
-        scatter!(ax, o.xs, y, color=cl, marker=mk, label="$(k == "F" ? "arm F" : "ZODI/1.165"), $(o.lab)")
-        a, b = o.ab[k]; xx = range(extrema(o.xs)..., length=50); lines!(ax, xx, a .* xx .+ b, color=cl, linestyle=tab == "all" ? :solid : :dash)
+    for (y, k, cl) in ((o.vF, "F", CF), (o.vK, "Z/1.165", CK))
+        scatter!(ax, o.xs, y, color=cl, marker=mk, markersize=10)
+        a, b = o.ab[k]; xx = range(extrema(o.xs)..., length=50); lines!(ax, xx, a .* xx .+ b, color=cl, linestyle=ls, linewidth=2)
     end
 end
-Legend(fig[2, 1], ax, orientation=:horizontal, nbanks=2, framevisible=false)
+Legend(fig[2, 1], [[MarkerElement(color=CF, marker=:rect, markersize=14)], [MarkerElement(color=CK, marker=:rect, markersize=14)],
+                   [MarkerElement(color=:white, marker=:circle), LineElement(color=:white, linestyle=:solid)],
+                   [MarkerElement(color=:white, marker=:utriangle), LineElement(color=:white, linestyle=:dash)]],
+       ["arm F", "ZODI/1.165", "6.9′ cells (level 9): binned ●, fit a/n + b solid", "13.7′ cells (level 8): binned ▲, fit a/n + b dashed"],
+       orientation=:horizontal, nbanks=2, framevisible=false)
 save(joinpath(R, "figures", "11302026_cellsize_noise.png"), fig, px_per_unit=1.5)
 ax.title = ""; save(joinpath(R, "figures", "11302026_cellsize_noise_notitle.png"), fig, px_per_unit=1.5)
 println("wrote figures/11302026_cellsize_noise{,_notitle}.png")
