@@ -19,9 +19,12 @@ import duckdb
 
 DB = Path(os.environ.get("TALLTABLE_DB_DIR", "/fs1/project/18-interstellar/data/talltable"))
 OUT = Path(os.environ.get("TTC_OUT", Path(__file__).resolve().parent.parent / "data" / "tt_change")); OUT.mkdir(parents=True, exist_ok=True)
-LAM_LO, LAM_HI, MIN_N, LEVEL = 4.9, 5.1, 5, 15
+LAM_LO, LAM_HI, MIN_N, LEVEL = float(os.environ.get("TTC_LAM_LO", "4.9")), float(os.environ.get("TTC_LAM_HI", "5.1")), 5, 15
+LREF = float(os.environ.get("TTC_LREF", "5.0"))     # reference wavelength the flux is scaled to (Dec 1: 2.5 μm band, 2.45–2.55)
 CELL = int(os.environ.get("TTC_CELL", "9"))     # cell level (9 = 6.9', 8 = 13.7'; Nov 29 step 2); column keeps the name cell9
 ALPHA = float(os.environ.get("TTC_ALPHA", "6.1"))
+if os.environ.get("TTC_ALPHA_FILE"):                # measured by realdata/tt_alpha.py (Dec 1, 2.5 μm)
+    ALPHA = float(open(os.environ["TTC_ALPHA_FILE"]).read().split()[0])
 SHIFT, SHIFT9 = 2 * (22 - LEVEL), 2 * (22 - CELL)                    # hphigh is HEALPix level 22, nested
 task, ntask = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) >= 3 else (1, 1)
 if os.environ.get("TTC_PARTS"):
@@ -49,7 +52,7 @@ def connect():
     c.execute(f"SET threads TO {os.environ.get('SLURM_CPUS_PER_TASK', '4')}")
     c.execute(f"SET memory_limit = '{os.environ.get('TTD_MEM', '10GB')}'"); c.execute("SET preserve_insertion_order = false")
     c.execute(f"SET temp_directory = '{os.environ.get('TMPDIR', '/tmp')}/ttc_{os.getpid()}'")
-    c.execute(f"CREATE TEMP TABLE w AS SELECT waveid, wavelength, pow(5.0 / wavelength, {ALPHA}) AS k "
+    c.execute(f"CREATE TEMP TABLE w AS SELECT waveid, wavelength, pow({LREF} / wavelength, {ALPHA}) AS k "
               f"FROM read_parquet('{DB / 'waves.parquet'}') WHERE wavelength BETWEEN {LAM_LO} AND {LAM_HI}")
     return c
 con = connect()

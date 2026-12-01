@@ -8,10 +8,12 @@
 using Statistics, Printf, CairoMakie, Healpix
 const R = normpath(joinpath(@__DIR__, "..")); RD = joinpath(R, "sweeps", "results_change"); D = joinpath(R, "data")
 const MIN9 = parse(Int, get(ENV, "FZ_MIN9", "5")); MIN6 = 50
+const TABLE = get(ENV, "FZ_TABLE", "tt_change_all"); TAG = get(ENV, "FZ_TAG", "e10_all_v"); OUT = get(ENV, "FZ_OUT", "12012026_F_zodi")
+# Dec 1 (2.5 μm band): FZ_TABLE=tt_change_all25 FZ_TAG=e10_all25_v FZ_OUT=12012026_F25_zodi
 set_theme!(merge(Theme(fontsize=17), theme_black()))
-cols = filter(!isempty, readlines(joinpath(D, "tt_change_all.cols"))); nc = length(cols)
-Mt = reshape(reinterpret(Float32, read(joinpath(D, "tt_change_all.f32"))), nc, :)
-cell = reinterpret(Int64, read(joinpath(D, "tt_change_all.cell")))
+cols = filter(!isempty, readlines(joinpath(D, "$TABLE.cols"))); nc = length(cols)
+Mt = reshape(reinterpret(Float32, read(joinpath(D, "$TABLE.f32"))), nc, :)
+cell = reinterpret(Int64, read(joinpath(D, "$TABLE.cell")))
 col(n) = Float64.(Mt[findfirst(==(n), cols), :])
 t, c, cz = col("t_mid"), col("c"), col("cz")
 blk = floor.(Int, (t .- minimum(t)) ./ 30.0)
@@ -37,14 +39,24 @@ end
 
 C, F, K, Z, CL = Float64[], Float64[], Float64[], Float64[], Int64[]
 for f in 0:4
-    istest = blk .% 5 .== f; kk = Int[]; k1 = Float64[]
+    istest = blk .% 5 .== f; kk = Int[]; k1 = Float64[]; ks = Float64[]
+    num = 0.0; den = 0.0                    # ZODI's scale fitted on this fold's training visits (as rescore_zodi_scale.jl)
+    for (a, b) in zip(starts, stops)
+        tr = (a:b)[.!istest[a:b]]; length(tr) >= 3 || continue
+        dc = c[tr] .- mean(c[tr]); dz = cz[tr] .- mean(cz[tr]); num += sum(dc .* dz); den += sum(abs2, dz)
+    end
+    sfit = num / den
     for (a, b) in zip(starts, stops)
         tr = .!istest[a:b]; count(tr) >= 3 || continue
         te = istest[a:b]; any(te) || continue
         r = c[a:b] .- cz[a:b] ./ 1.165; append!(k1, r[te] .- median(r[tr])); append!(kk, (a:b)[te])
+        r = c[a:b] .- sfit .* cz[a:b]; append!(ks, r[te] .- median(r[tr]))
     end
-    tb = reshape(reinterpret(Float32, read(joinpath(RD, "chg_F_f$(f)_s42_e10_all_v.test.f32"))), 8, :)
+    tb = reshape(reinterpret(Float32, read(joinpath(RD, "chg_F_f$(f)_s42_$(TAG).test.f32"))), 8, :)
     @assert size(tb, 2) == length(kk) && maximum(abs.(tb[1, :] .- t[kk])) < 1e-3
+    rr(v) = 1.4826 * median(abs.(v .- median(v)))
+    @printf("fold %d: ZODI scale fitted on training visits %.3f; robust rms of held-out residual: F %.5f, ZODI/1.165 %.5f, ZODI × fit %.5f, ZODI %.5f MJy/sr\n",
+            f, sfit, rr(Float64.(tb[3, :])), rr(k1), rr(ks), rr(Float64.(tb[4, :])))
     append!(C, c[kk]); append!(F, c[kk] .- tb[3, :]); append!(K, c[kk] .- k1); append!(Z, c[kk] .- tb[4, :]); append!(CL, cell[kk])
 end
 Mt = cell = t = c = cz = blk = nothing; GC.gc()
@@ -118,9 +130,9 @@ for (k, (G, ttl, cl, cm, crr)) in enumerate(panels)
     local hm = heatmap!(ax, XS, YS, raster(G, P), colormap=cm, colorrange=crr, nan_color=(:gray40, 1.0))
     graticule!(ax); Colorbar(fig[1, 2k], hm, label=cl, height=Relative(0.7))
 end
-save(joinpath(R, "figures", "12012026_F_zodi_mean6.png"), fig, px_per_unit=1.2)
-foreach(a -> a.title = "", maxs); save(joinpath(R, "figures", "12012026_F_zodi_mean6_notitle.png"), fig, px_per_unit=1.2)
-println("wrote figures/12012026_F_zodi_mean6{,_notitle}.png")
+save(joinpath(R, "figures", "$(OUT)_mean6.png"), fig, px_per_unit=1.2)
+foreach(a -> a.title = "", maxs); save(joinpath(R, "figures", "$(OUT)_mean6_notitle.png"), fig, px_per_unit=1.2)
+println("wrote figures/$(OUT)_mean6{,_notitle}.png")
 # level 9: native 6.9′ cells, one map per file, raster 3200 px wide (≈ 1 raster pixel per cell at the ecliptic)
 MK, MZ, FW = pixmaps(9, MIN9); XS, YS, P = rastpix(9, 3200)
 cr = quantile(abs.(filter(isfinite, [MK; MZ])), 0.99)
@@ -129,7 +141,7 @@ for (G, tag, ttl) in ((MK, "k", "mean of arm F − ZODI/1.165 per 6.9′ cell"),
     local ax = Axis(fig[1, 1], title=ttl, aspect=DataAspect()); hidedecorations!(ax); hidespines!(ax)
     local hm = heatmap!(ax, XS, YS, raster(G, P), colormap=Reverse(:RdBu), colorrange=(-cr, cr), nan_color=(:gray40, 1.0))
     graticule!(ax); Colorbar(fig[1, 2], hm, label="mean difference (MJy/sr); grey: < $MIN9 held-out visits", height=Relative(0.6))
-    save(joinpath(R, "figures", "12012026_F_zodi_mean9_$tag.png"), fig, px_per_unit=1.1)
-    ax.title = ""; save(joinpath(R, "figures", "12012026_F_zodi_mean9_$(tag)_notitle.png"), fig, px_per_unit=1.1)
-    println("wrote figures/12012026_F_zodi_mean9_$tag{,_notitle}.png")
+    save(joinpath(R, "figures", "$(OUT)_mean9_$tag.png"), fig, px_per_unit=1.1)
+    ax.title = ""; save(joinpath(R, "figures", "$(OUT)_mean9_$(tag)_notitle.png"), fig, px_per_unit=1.1)
+    println("wrote figures/$(OUT)_mean9_$tag{,_notitle}.png")
 end

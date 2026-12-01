@@ -10,6 +10,7 @@
 using Serialization, Statistics, Printf, CairoMakie
 const R = normpath(joinpath(@__DIR__, "..")); RD = joinpath(R, "sweeps", "results_change"); D = joinpath(R, "data")
 const TAG = get(ENV, "FS_TAG", "e100_all"); const OUT = get(ENV, "FS_OUT", "11292026_fullsky_F")
+const TABLE = get(ENV, "FS_TABLE", "tt_change_all")   # Dec 1: tt_change_all25 for the 2.5 μm band
 const FIG = joinpath(R, "figures"); mkpath(FIG)
 rrms(v) = (w = filter(isfinite, v); length(w) < 20 ? NaN : 1.4826 * median(abs.(w .- median(w))))
 const KS = 1 / 1.165
@@ -61,14 +62,14 @@ scatter!(ax, [r.fold + (r.seed == 42 ? -0.1 : 0.1) for r in runs], [r.rms_net fo
 z = sort(unique([(r.fold, r.rms_zodi, r.rms_kelsall) for r in runs]))
 scatter!(ax, first.(z), getindex.(z, 2), color=:deepskyblue, marker=:hline, markersize=28, label="SPHEREx ZODI as published")
 scatter!(ax, first.(z), getindex.(z, 3), color=:darkorange, marker=:hline, markersize=28, label="ZODI / 1.165 (≈ Kelsall)")
-ylims!(ax, 0, 0.02)
+ylims!(ax, 0, nothing)
 Legend(fig[2, 1], ax, orientation=:horizontal, nbanks=2, framevisible=false)
 save_two(fig, "$(OUT)_folds", [ax])
 
 # 4. pooled seed-42 test rows over the 5 folds, plus ZODI/1.165 (rows = test visits of cells with ≥ 3 training visits)
-cols = filter(!isempty, readlines(joinpath(D, "tt_change_all.cols"))); nc = length(cols)
-Mt = reshape(reinterpret(Float32, read(joinpath(D, "tt_change_all.f32"))), nc, :)          # cols × rows (no copy)
-cell = reinterpret(Int64, read(joinpath(D, "tt_change_all.cell")))
+cols = filter(!isempty, readlines(joinpath(D, "$TABLE.cols"))); nc = length(cols)
+Mt = reshape(reinterpret(Float32, read(joinpath(D, "$TABLE.f32"))), nc, :)          # cols × rows (no copy)
+cell = reinterpret(Int64, read(joinpath(D, "$TABLE.cell")))
 col(n) = Float64.(Mt[findfirst(==(n), cols), :])
 t, lam, c, cz = col("t_mid"), col("lam"), col("c"), col("cz")
 blk = floor.(Int, (t .- minimum(t)) ./ 30.0)

@@ -15,6 +15,8 @@ R = Path(__file__).resolve().parent.parent
 SRC = Path(os.environ.get("TTC_SRC", R / "data" / "tt_change")); STRIDE = int(sys.argv[1]) if len(sys.argv) > 1 else 32
 CELL = int(os.environ.get("TTC_CELL", "9"))          # cell level of the tt_change.py outputs (column cell9 holds it)
 STEM = sys.argv[2] if len(sys.argv) > 2 else "tt_change_train"
+EPH_SHIFT = int(os.environ.get("TTC_EPH_SHIFT", "0"))   # imageid offset to the ephemeris row: the last digit is the detector and
+# all 6 detectors of an exposure share its times, so D4 (2.5 μm, Dec 1) uses the D6 row: TTC_EPH_SHIFT=2
 DB = Path("/fs1/project/18-interstellar/data/talltable")
 parts = [l.strip() for l in open(DB / "parts.txt") if l.strip()][::STRIDE]
 files = [str(SRC / f"part={p}.parquet") for p in parts if (SRC / f"part={p}.parquet").exists()]
@@ -22,7 +24,7 @@ print(f"{len(files)} of {len(parts)} partitions (stride {STRIDE}) present", flus
 con = duckdb.connect(); con.execute(f"SET memory_limit = '{os.environ.get('TTD_MEM', '20GB')}'")
 X = con.execute(f"""SELECT r.cell9, e.t_mid, r.c, r.cz, r.f5, r.z5, r.lam, r.n_kept, e.Sx, e.Sy, e.Sz, e.vx, e.vy, e.vz,
            e.Jx, e.Jy, e.Jz, e.Mx, e.My, e.Mz
-    FROM read_parquet({files}) r JOIN read_csv('{R / "data" / "tt_change_ephem.csv"}') e USING (imageid)
+    FROM read_parquet({files}) r JOIN read_csv('{R / "data" / "tt_change_ephem.csv"}') e ON e.imageid = r.imageid + {EPH_SHIFT}
     WHERE r.c IS NOT NULL AND r.n_kept >= 20 ORDER BY r.cell9, e.t_mid""").fetchnumpy()
 cell = X["cell9"].astype(np.int64)
 ra, dec = hp.pix2ang(2 ** CELL, cell, nest=True, lonlat=True)
