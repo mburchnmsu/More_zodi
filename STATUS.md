@@ -88,6 +88,13 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   training rows dropped) array 3648, seed 42, 5 folds each (sweeps/report_robust.jl): the margin holds. F/(ZODI/1.165)
   0.798 (14 inputs, seed 42) → F12 0.796, F10 0.794, 5-day gap 0.807 (−19%; 7.3–9.5% of training rows dropped). The
   calendar inputs and the days next to the test month carry essentially none of the margin.
+  **Sky maps (Dec 1, hub request; jobs 4314, 4319, sweeps/report_fz_maps.jl):** (1) signed arm F − ZODI/1.165 per
+  HEALPix level-6 pixel (nside 64, 0.92°; median over held-out visits, grey < 50 visits; 95.6% of observed pixels pass):
+  median |median| 0.0020, 95th pct 0.0096 MJy/sr; 56% of pixels F > ZODI/1.165; structure is stripes along scan rings.
+  (2) arm F's predicted change (5 fold models' mean) on every pixel at MJD 60800/60891/60982/61073, relative to each
+  pixel's median prediction over the mission; grey outside the training ranges or the observed Sun elongation 87.8–128.4°
+  (~30% of the sky per date). (3) the same in a Sun-centred frame (λ − λ☉): a fixed ring, brightest (+0.3 MJy/sr) at
+  ~90° from the Sun and below the median (−0.1) at ~125°; measured c has 1/99th pct −0.18/+0.35, so the range is real.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)
