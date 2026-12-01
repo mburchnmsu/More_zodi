@@ -6,7 +6,8 @@
 #      ephemeris of the nearest exposure. The loss only fixes the change up to a per-pixel constant, so each pixel's map is
 #      relative to its own median prediction over the mission's dates (every 2 days) — the same definition as c (flux minus
 #      the pixel's mission median). Pixels where any input is outside its training range (0.1–99.9 %) at that date are grey:
-#      the network has never seen that geometry (SPHEREx only looks near 90° from the Sun).
+#      the network has never seen that geometry; and pixels whose Sun elongation is outside the visits' 0.5–99.5 % range
+#      (SPHEREx only looks near 90° from the Sun; the marginal ranges alone let through 70–140°).
 #  (3) the same snapshots in a Sun-referenced frame: ecliptic longitude minus the Sun's longitude, Sun at the centre.
 #   julia --project=. sweeps/report_fz_maps.jl     (~45 GB: compute node)  → figures/12012026_F_{minus_zodi_hpx,zodi_sky,zodi_sunframe}{,_notitle}.png
 using Serialization, Statistics, Printf, CairoMakie, Healpix, Flux, DelimitedFiles
@@ -22,6 +23,8 @@ t, c, cz = col("t_mid"), col("c"), col("cz")
 tmin, tmax = extrema(t)
 res0 = deserialize(joinpath(RD, "chg_F_f0_s42_e10_all_v.jls")); FEATS = res0.feats
 rng_lo = Dict(f => quantile(col(f), 0.001) for f in FEATS); rng_hi = Dict(f => quantile(col(f), 0.999) for f in FEATS)
+elg = acosd.(clamp.(-col("n·S") ./ sqrt.(col("S·S")), -1, 1)); EL = (quantile(elg, 0.005), quantile(elg, 0.995))   # Sun elongation of the observed visits
+@printf("Sun elongation of the visits: 0.5/50/99.5th pct %.1f %.1f %.1f deg\n", EL[1], median(elg), EL[2]); elg = nothing
 blk = floor.(Int, (t .- tmin) ./ 30.0)
 starts = [1; findall(diff(cell) .!= 0) .+ 1]; stops = [starts[2:end] .- 1; length(cell)]
 F, K, CL = Float64[], Float64[], Int64[]
@@ -132,7 +135,8 @@ function predict_sky(tt)
               "z·v" => v[3] .* o1, "n·x" => Nv[1, :], "n·y" => Nv[2, :], "S·x" => S[1] .* o1, "S·y" => S[2] .* o1, "n·J" => nJ,
               "S·J" => (S' * J) .* o1, "n·M" => nM)
     X = reduce(hcat, [fv[f] for f in FEATS])
-    ok = trues(NPIX); for (j, f) in enumerate(FEATS); ok .&= rng_lo[f] .<= X[:, j] .<= rng_hi[f]; end
+    el = acosd.(clamp.(-nS ./ sqrt(sum(abs2, S)), -1, 1)); ok = EL[1] .<= el .<= EL[2]
+    for (j, f) in enumerate(FEATS); ok .&= rng_lo[f] .<= X[:, j] .<= rng_hi[f]; end
     p = zeros(NPIX)
     for m in models; p .+= Float64.(vec(m.m(Float32.(((X .- m.μ') ./ m.σ')')))) .* m.sc; end
     p ./= length(models); p[.!ok] .= NaN
@@ -154,10 +158,10 @@ end
 allv = reduce(vcat, [filter(isfinite, s.m) for s in maps]); c2 = (quantile(allv, 0.01), quantile(allv, 0.99))
 for (frame, fn, ttl0) in (("ecl", "12012026_F_zodi_sky", "arm F's predicted zodi change, ecliptic coordinates"),
                           ("sun", "12012026_F_zodi_sunframe", "arm F's predicted zodi change seen from Earth (Sun at centre)"))
-    fig = Figure(size=(1700, 900)); axs = Axis[]; local hm
+    local fig = Figure(size=(1700, 900)); axs = Axis[]; local hm
     for (k, s) in enumerate(maps)
         P = frame == "ecl" ? P0 : rastpix(s.ls)
-        ax = Axis(fig[(k - 1) ÷ 2 + 1, (k - 1) % 2 + 1], title=@sprintf("MJD %d", 60000 + s.tt), aspect=DataAspect())
+        local ax = Axis(fig[(k - 1) ÷ 2 + 1, (k - 1) % 2 + 1], title=@sprintf("MJD %d", 60000 + s.tt), aspect=DataAspect())
         hidedecorations!(ax); hidespines!(ax); push!(axs, ax)
         hm = heatmap!(ax, XS, YS, raster(s.m, P), colormap=:viridis, colorrange=c2, nan_color=(:gray30, 1.0))
         graticule!(ax)
