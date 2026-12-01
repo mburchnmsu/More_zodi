@@ -208,3 +208,28 @@ Arm A (card only): see slide 13, round 49 on simulated Kelsall.
 - **Figure:** `figures/12012026_F_vs_zodi_map.png` (panel titles name each map, so use this one, not the notitle copy)
 - **Caption:** Robust rms of the difference between arm F's change and ZODI's per 6° bin (left, middle) and where F is closer to the data (right): the two disagree most near the ecliptic and where the Galactic plane crosses it, and there F is usually the one closer to the data.
 - **Notes:** Held-out visits, seed 42, 5 folds; bins with ≥ 50 visits (1,773). Robust rms about zero (1.4826 × median |difference|), so a bias counts as disagreement. vs ZODI/1.165: median 0.0097, 95th percentile 0.028 MJy/sr (plain rms: 0.014 and 0.052, pulled up by a few large visits); vs ZODI as published: 0.017 and 0.055. The top 5% (89 bins) lie within 12° of the ecliptic in 62% of cases (13% of all bins) and within 15° of the Galactic plane in 45% (23% of all bins); most are at ecliptic longitude 75–140°, plus 273–297° (both Galactic-plane crossings). F is closer to the data than ZODI/1.165 on a median 70% of visits in those bins, against 58% over all bins; only 2 hot bins favour ZODI (λ 93–99°, β +15° to +51°).
+
+## Backup D. Task 6: Visit by visit
+- **Type:** table slide (backup; next to Backup B)
+- **Title:** Visit by visit: arm F vs ZODI
+- **Caption:** The change on single held-out visits at the three cells of Backup B: arm F and ZODI both follow the measured change through the year, at the NEP and on the ecliptic and at mid-latitude.
+- **Table** (change in MJy/sr, scaled to 5 μm; each model includes its per-cell offset fitted on training visits; λ = median wavelength of the cell's pixels in that visit):
+
+| location | MJD | λ (μm) | measured change | SPHEREx ZODI | ≈ Kelsall (ZODI/1.165) | arm F |
+|---|---|---|---|---|---|---|
+| NEP | 60791.65 | 4.905 | 0.0251 | 0.0292 | 0.0237 | 0.0119 |
+| NEP | 60862.57 | 4.999 | −0.0463 | −0.0475 | −0.0417 | −0.0391 |
+| NEP | 60936.89 | 4.908 | −0.0306 | −0.0414 | −0.0359 | −0.0339 |
+| NEP | 61005.76 | 4.901 | 0.0404 | 0.0371 | 0.0309 | 0.0417 |
+| NEP | 61075.35 | 5.023 | 0.1075 | 0.0927 | 0.0791 | 0.0874 |
+| NEP | 61146.76 | 5.006 | 0.0251 | 0.0337 | 0.0281 | 0.0328 |
+| NEP | 61218.11 | 5.007 | −0.0338 | −0.0413 | −0.0359 | −0.0370 |
+| NEP | 61289.46 | 4.997 | −0.0458 | −0.0484 | −0.0424 | −0.0460 |
+| ecliptic | 60888.13 | 4.970 | −0.0949 | −0.1083 | −0.0885 | −0.0793 |
+| ecliptic | 60900.29 | 4.906 | −0.0079 | 0.0035 | 0.0075 | 0.0195 |
+| ecliptic | 60921.21 | 4.970 | 0.4266 | 0.4072 | 0.3480 | 0.4088 |
+| mid-latitude | 60810.41 | 5.001 | −0.0550 | −0.0702 | −0.0468 | −0.0530 |
+| mid-latitude | 60830.66 | 4.929 | 0.0044 | 0.0163 | 0.0182 | 0.0159 |
+| mid-latitude | 61029.17 | 5.009 | 0.1706 | 0.1756 | 0.1586 | 0.2053 |
+
+- **Notes:** Job 3675 (sweeps/report_fz_table.jl). NEP rows are 8 visits evenly spaced over the mission (lows, rises, the peak near MJD 61075); ecliptic and mid-latitude rows are the middle visit of each burst (each spot is seen in short bursts about twice a year). Single visits scatter; over all held-out visits of each cell the robust rms against the measured change is: NEP (903 visits) F 0.0045, ZODI/1.165 0.0059, ZODI 0.0072; ecliptic (34) 0.019, 0.018, 0.017; mid-latitude (31) 0.011, 0.014, 0.016 MJy/sr. The tall table has no Kelsall evaluation, so ZODI/1.165 stands in for it. These are changes (each pixel's mission median removed), not absolute sky: for scale, the cell's median absolute brightness at 5 μm is 0.484 MJy/sr measured vs 0.456 for ZODI at the NEP (the difference includes the static sky).

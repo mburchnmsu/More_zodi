@@ -35,7 +35,7 @@ for (lab, cid) in CELLS
     if lab == "NEP"        # 8 visits evenly spaced over the mission (covers lows, rises and the peak)
         pick = unique([argmin(abs.(tt .- x)) for x in range(tt[1], tt[end], length=8)])
     else                   # one visit per burst of visits (bursts > 5 days apart), up to 3
-        bs = [1; findall(diff(tt) .> 5) .+ 1]; pick = [b + (findnext(x -> x - tt[b] > 5, tt, b) === nothing ? 0 : 0) for b in bs][1:min(3, end)]
+        bs = [1; findall(diff(tt) .> 5) .+ 1]
         pick = [bs[k] + div((k < length(bs) ? bs[k + 1] - 1 : length(tt)) - bs[k], 2) for k in 1:min(3, length(bs))]   # middle visit of each burst
     end
     for i in pick
