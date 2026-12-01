@@ -28,13 +28,21 @@ ARM, FOLD, SEED = ARGS[1], parse(Int, ARGS[2]), parse(Int, ARGS[3]); EPOCHS = le
 HOLD, BLOCK, BATCH, MINVIS = 5, 30.0, 8192, 3
 FEATS = Dict("A" => ["n·S", "n·z", "S·z", "S·S"], "B" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v"],
              # F (Nov 29, the user): the onboarding full registry incl. stretch goals, no δ̂ (no SPHEREx orbit in the tall table)
-             "F" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v", "n·x", "n·y", "S·x", "S·y", "n·J", "S·J", "n·M"])[ARM]
+             "F" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v", "n·x", "n·y", "S·x", "S·y", "n·J", "S·J", "n·M"],
+             # robustness check 2 (Dec 1, the user): no calendar inputs. F12 drops S·x, S·y (an annual calendar over the
+             # 500-day mission); F10 also drops n·J, S·J (Jupiter moves ~40° in 500 days: a slow monotonic clock)
+             "F12" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v", "n·x", "n·y", "n·J", "S·J", "n·M"],
+             "F10" => ["n·S", "n·z", "S·z", "S·S", "n·v", "S·v", "z·v", "n·x", "n·y", "n·M"])[ARM]
 TABLE = get(ENV, "TTC_TABLE", "tt_change_train")
 VAL = get(ENV, "TTC_VAL", "0") == "1"
 VAL_D0, VAL_D1 = parse(Float64, get(ENV, "VAL_D0", "14")), parse(Float64, get(ENV, "VAL_D1", "17"))
 PATIENCE = parse(Int, get(ENV, "TTC_PATIENCE", "10"))
+# robustness check 3 (Dec 1, the user): TTC_GAP=N leaves out of the loss (and validation) every training visit within N days
+# of a test block's edge, so the network can't interpolate from the days next to the test month. Scoring (scored cells,
+# per-cell offsets from all training-block visits) is unchanged, so the test set is identical.
+GAP = parse(Float64, get(ENV, "TTC_GAP", "0"))
 name = "chg_$(ARM)_f$(FOLD)_s$(SEED)_e$(EPOCHS)" * (TABLE == "tt_change_train" ? "" : "_" * replace(TABLE, "tt_change_" => "")) *
-       (VAL ? "_v" : "")
+       (VAL ? "_v" : "") * (GAP > 0 ? "_g$(round(Int, GAP))" : "")
 outdir = joinpath(ROOT, "sweeps", "results_change"); mkpath(outdir)
 isfile(joinpath(outdir, "$name.jls")) && (println("$name: already done"); exit(0))
 
@@ -47,7 +55,12 @@ t, c, cz = col("t_mid"), col("c"), col("cz")
 blk = floor.(Int, (t .- minimum(t)) ./ BLOCK); istest = blk .% HOLD .== FOLD
 dib = (t .- minimum(t)) .- BLOCK .* blk                                    # day within the 30-day block
 isval = VAL ? (.!istest .& (VAL_D0 .<= dib .< VAL_D1)) : falses(length(t))
-isfit = .!istest .& .!isval                                                # rows the loss sees
+bmax = maximum(blk)
+isgap = GAP > 0 ? (.!istest .& (((mod.(blk .+ 1, HOLD) .== FOLD) .& (blk .+ 1 .<= bmax) .& (dib .>= BLOCK - GAP)) .|
+                                ((mod.(blk .- 1, HOLD) .== FOLD) .& (blk .>= 1) .& (dib .< GAP)))) : falses(length(t))
+isval = isval .& .!isgap
+isfit = .!istest .& .!isval .& .!isgap                                     # rows the loss sees
+GAP > 0 && @printf("gap of %.0f days at test-block edges: %d training rows left out (%.1f%%)\n", GAP, sum(isgap), 100sum(isgap) / sum(.!istest))
 # cells (rows are sorted by cell): keep cells with ≥ MINVIS training-block visits and ≥ 1 test visit for scoring
 starts = [1; findall(diff(cell) .!= 0) .+ 1]; stops = [starts[2:end] .- 1; length(cell)]
 keepcell = [count(.!istest[a:b]) >= MINVIS for (a, b) in zip(starts, stops)]   # same scored cells with or without validation
