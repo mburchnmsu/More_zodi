@@ -46,14 +46,23 @@ picks = map(zones) do (lab, ok)
             rrms(F[idx] .- C[idx]), rrms(K[idx] .- C[idx]), rrms(Z[idx] .- C[idx]))
     (lab, idx)
 end
+"""Insert NaN where consecutive visits are > 5 days apart, so lines are not drawn across gaps with no visits."""
+function brk(tt, v)
+    x, y = Float64[], Float64[]
+    for i in eachindex(tt)
+        i > 1 && tt[i] - tt[i - 1] > 5 && (push!(x, NaN); push!(y, NaN)); push!(x, tt[i]); push!(y, v[i])
+    end
+    x, y
+end
 fig = Figure(size=(1600, 900)); axs = Axis[]
 for (i, (lab, idx)) in enumerate(picks)
     ax = Axis(fig[i, 1], ylabel="change (MJy/sr)", xlabel=i == 3 ? "time (MJD − 60000)" : "")
     push!(axs, ax); text!(ax, 0.01, 0.97, text=lab, space=:relative, align=(:left, :top), color=:white, fontsize=15)   # panel label, kept in the notitle copy
     scatter!(ax, T[idx], C[idx], color=(:white, 0.7), markersize=5, label="measured change c")
-    lines!(ax, T[idx], F[idx], color=:deepskyblue, linewidth=1.5, label="arm F")
-    lines!(ax, T[idx], K[idx], color=:darkorange, linewidth=1.5, label="ZODI/1.165")
-    lines!(ax, T[idx], Z[idx], color=:darkorange, linewidth=1.2, linestyle=:dash, label="ZODI as published")
+    lines!(ax, brk(T[idx], F[idx])..., color=:deepskyblue, linewidth=1.5, label="arm F")
+    lines!(ax, brk(T[idx], K[idx])..., color=:darkorange, linewidth=1.5, label="ZODI/1.165")
+    lines!(ax, brk(T[idx], Z[idx])..., color=:darkorange, linewidth=1.2, linestyle=:dash, label="ZODI as published")
+    v = [C[idx]; F[idx]; K[idx]; Z[idx]]; lo_, hi_ = quantile(v, 0.001), quantile(v, 0.999); ylims!(ax, lo_ - 0.08(hi_ - lo_), hi_ + 0.15(hi_ - lo_))
 end
 linkxaxes!(axs...)
 Legend(fig[4, 1], axs[1], orientation=:horizontal, framevisible=false)

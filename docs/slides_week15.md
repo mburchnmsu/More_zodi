@@ -172,3 +172,32 @@ Arm A (card only): see slide 13, round 49 on simulated Kelsall.
   - Should we get SPHEREx's orbit from a public ephemeris so we can add δ̂ (Earthshine)?
   - May λ come back as an input?
 - **Notes:** Without δ̂ the full model can't see Earthshine directly. With λ, task 1's model was 1.5× better.
+
+## Backup A. Task 6: Every fold
+- **Type:** table slide (backup)
+- **Title:** Every fold, both seeds
+- **Caption:** Each row is arm F (full model, whole sky) scored on that fold's held-out 30-day blocks: it beats ZODI/1.165 in all 10 runs, by 14–24%, with fold 3 the weakest.
+- **Table** (robust rms of the change on held-out visits, MJy/sr):
+
+| fold | seed | arm F | ZODI/1.165 | ZODI | F/(ZODI/1.165) | F closer than ZODI/1.165 |
+|---|---|---|---|---|---|---|
+| 0 | 42 | 0.00828 | 0.01042 | 0.01439 | 0.795 | 59.1% |
+| 0 | 43 | 0.00823 | 0.01042 | 0.01439 | 0.790 | 59.4% |
+| 1 | 42 | 0.00796 | 0.01001 | 0.01333 | 0.796 | 58.7% |
+| 1 | 43 | 0.00805 | 0.01001 | 0.01333 | 0.805 | 58.3% |
+| 2 | 42 | 0.00783 | 0.01009 | 0.01380 | 0.776 | 59.6% |
+| 2 | 43 | 0.00795 | 0.01009 | 0.01380 | 0.787 | 59.1% |
+| 3 | 42 | 0.00884 | 0.01029 | 0.01341 | 0.859 | 55.4% |
+| 3 | 43 | 0.00862 | 0.01029 | 0.01341 | 0.837 | 56.3% |
+| 4 | 42 | 0.00776 | 0.01016 | 0.01364 | 0.763 | 60.7% |
+| 4 | 43 | 0.00787 | 0.01016 | 0.01364 | 0.775 | 60.0% |
+| **mean** | | **0.00814** | **0.01020** | **0.01372** | **0.798** | **58.6%** |
+
+- **Notes:** ZODI's numbers are the same for both seeds of a fold (same held-out visits). F is closer than ZODI as published on 62.0–67.7% of visits (mean 66.1%). Runs: array 3057.
+
+## Backup B. Task 6: Arm F vs ZODI's change
+- **Type:** figure slide (backup)
+- **Title:** How close is our change to ZODI's?
+- **Figure:** `figures/12012026_F_vs_zodi_notitle.png`
+- **Caption:** Left: measured change (dots), arm F (blue) and ZODI (orange) at three cells on held-out visits; right: arm F's change vs ZODI/1.165's on all 43.6M held-out visits, which track each other closely (r = 0.96) and differ by 0.0078 MJy/sr rms against a 0.035 MJy/sr spread in the change.
+- **Notes:** Each curve is the model's prediction plus its per-cell offset fitted on training visits, exactly as scored. Every visit is predicted by the run whose training left out its 30-day block (seed 42, 5 folds). Cells are the ones with the most held-out visits in each zone: NEP (903 visits; F 0.0045 vs ZODI/1.165 0.0059 MJy/sr rms against the measured change), ecliptic (34 visits; 0.019 vs 0.018, a near tie), mid-latitude (31 visits; 0.011 vs 0.014).
