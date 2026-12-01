@@ -1,6 +1,6 @@
 # Week 15 slides (for the meeting with Dr. Saydjari)
 
-Draft, Nov 29. Paste into the running deck (dark theme). One slide per `##`. Figures are in `figures/`. Order follows the
+Draft, Nov 29; slides 11–12 updated Nov 30 (early stopping, cell size). Paste into the running deck (dark theme). One slide per `##`. Figures are in `figures/`. Order follows the
 cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (Week 15) and the choices log.
 
 **For the divider slide (the user adds it). Tasks:**
@@ -104,7 +104,7 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 ## 8. Task 6: Why the card's model loses
 - **Type:** big-title slide
 - **Title (3 lines):** Dot products alone / can't tell leading / from trailing
-- **Figure:** none (the round 49 Kelsall map is on slide 12)
+- **Figure:** none (the round 49 Kelsall map is on slide 13)
 - **Caption:** The card's inputs (n·S, n·z, S·z, S·S) don't change under a mirror flip through the plane of Ŝ and ẑ, so arm A can't tell ahead of Earth from behind and loses to every ZODI, while arm B wins only by adding Earth's velocity direction, which the card excluded.
 - **Notes:** n·v̂_E puts the handedness back: ahead of Earth vs behind Earth. Arm A also overfits; its test error is lowest at epoch 50.
 
@@ -125,36 +125,50 @@ cards (card 1, then card 2) as listed by the user. Numbers come from STATUS.md (
 ## 11. Task 6: The full-sky full model
 - **Type:** figure + table
 - **Title:** What does the whole sky give us?
-- **Figure:** `figures/11292026_fullsky_F_maps.png` (Mollweide, ecliptic; panel titles name each map, so use this one, not the notitle copy)
-- **Caption:** Error maps for our model and both ZODIs (left) and where we win (right): with all 14 inputs on the whole sky we beat ZODI/1.165 by 9%, mostly near the ecliptic, adding only ~2 points over arm B.
+- **Figure:** `figures/11302026_fullsky_Fv_maps.png` (Mollweide, ecliptic; panel titles name each map, so use this one, not the notitle copy)
+- **Caption:** Error maps for our model and both ZODIs (left) and where we win (right): with all 14 inputs, the whole sky and early stopping, we beat ZODI/1.165 by 20% and win in 86% of 6° sky bins.
 - **Table** (robust rms of the change on 43.6M held-out visits, MJy/sr; mean of 10 runs):
 
 | comparison | ZODI version | full model (arm F) | Change |
 |---|---|---|---|
-| vs ZODI/1.165 (≈ Kelsall) | 0.0102 | 0.0093 | −9% (F closer on 54% of visits) |
-| vs ZODI as published | 0.0137 | 0.0093 | −32% (F closer on 62% of visits) |
+| vs ZODI/1.165 (≈ Kelsall) | 0.0102 | 0.0081 | −20% (F closer on 59% of visits) |
+| vs ZODI as published | 0.0137 | 0.0081 | −41% (F closer on 66% of visits) |
 
-Arm A (card only): see slide 12, round 49 on simulated Kelsall.
+Arm A (card only): see slide 13, round 49 on simulated Kelsall.
 
-- **Notes:** The 14 inputs have no δ̂ (the tall table has no SPHEREx orbit) and no λ; F wins in 9 of 10 runs, and fold 3 seed 42 is a tie, beating ZODI/1.165 in 69% of 6° bins but losing at mid latitudes and along the edges of the Galactic plane. Held-out error was lowest at epoch 25 in every run (0.0086: −16% vs ZODI/1.165, −8% vs F's own epoch 100); the table uses epoch 100, since picking the epoch by test error would peek at the test set.
+- **Notes:** Array 3057, maps from job 3604. The 14 inputs have no δ̂ (the tall table has no SPHEREx orbit) and no λ. Each run keeps the epoch with the lowest error on validation days (days 14–16 of every training block, never tested) and stops after 10 epochs with no gain; the 10-epoch schedule was picked over 30 epochs on validation error alone, so the test blocks played no part in any choice. Best epochs were 3–10; the earlier 100-epoch runs without validation overtrained (−9%). F wins all 10 runs (F/(ZODI/1.165) 0.76–0.86, fold 3 weakest). F loses to ZODI/1.165 in 245 of 1,773 sky bins, only 7% of them within 12° of the ecliptic.
 
-## 12. Task 3: The card's inputs on Kelsall
+## 12. Task 6: Does a bigger cell help?
+- **Type:** figure + table
+- **Title:** Does a bigger cell help?
+- **Figure:** `figures/11302026_cellsize_noise_notitle.png`
+- **Caption:** Residual variance against 1/(pixels per cell) for our model (blue) and ZODI/1.165 (orange) at 6.9′ and 13.7′ cells: quadrupling the cell area leaves our 20% margin unchanged, because pixel noise is under 10% of the error.
+- **Table** (mean of 10 runs each, same split, early stopping and 10-epoch schedule; robust rms, MJy/sr):
+
+| cell size | arm F | ZODI/1.165 | F / (ZODI/1.165) | pixel-noise share of F's variance | floor √b, F |
+|---|---|---|---|---|---|
+| 6.9′ (level 9) | 0.00814 | 0.01020 | 0.798 | 9% | 0.0073 |
+| 13.7′ (level 8) | 0.00799 | 0.01007 | 0.794 | 4% | 0.0075 |
+
+- **Notes:** The 13.7′ table was re-extracted from the pixels (one median per level-8 cell, not a median of level-9 medians): 15.1M rows, 751,735 cells, median 6,103 pixels per cell vs 2,316 (2.6×, not 4×, because of masking). Jobs 3083 (extraction), 3252 (table), 3253 (runs), 3605 (figure). The lines are fits of var = a/n + b, weighted least squares in variance with each bin weighted by its number of visits; about 40% of visits fall in the two bins with the most pixels, so those bins set b. That is why the middle points (1/n ≈ 10⁻³–10⁻²) sit 10–30% above the lines, most for ZODI/1.165 at 13.7′: the variance keeps falling with more pixels faster than a/n allows, because cells with many kept pixels lie in quieter parts of the sky. So pixels per cell also tracks sky position, and the noise share is approximate; the main result, the unchanged ratio, does not depend on the fit. Fold 3, the weakest at 6.9′ (0.85), is not the weakest at 13.7′ (0.80). We keep 6.9′ cells for the 4× finer resolution.
+
+## 13. Task 3: The card's inputs on Kelsall
 - **Type:** figure slide
 - **Title:** What can the card's inputs do on Kelsall?
 - **Figure:** `figures/11212026_r49_earth2d_moll.png` (in-image title; no notitle copy)
 - **Caption:** On simulated Kelsall with withheld months, the card-only model is off by 1.23% vs 0.0135% with all inputs (91× worse), so about 1% of the zodi sky depends on direction (ahead of vs behind Earth).
 - **Notes:** Round 49. The no-angle model: behind Earth −1.0%, ahead +0.8%, and it varies a lot between shifts. The "literal" reading (pointing vector + S·z) was a misreading of the card: 7.8%.
 
-## 13. Task 7: Point size
+## 14. Task 7: Point size
 - **Type:** figure slide (reuse slide 5's figure) or text only
 - **Title:** How big is each point?
 - **Caption:** Each tall-table point is one HEALPix level-9 cell, 6.9′ across; the NEP time plot takes medians over a 0.9° level-6 patch.
 
-## 14. Open questions
+## 15. Open questions
 - **Type:** big-title slide (no figure)
 - **Title:** What should we do next?
 - **Caption / lines:**
-  - Is beating ZODI/1.165 by ~9% on the full sky acceptable when it needs V_Earth, which the card excluded?
+  - Is beating ZODI/1.165 by 20% on the full sky acceptable when it needs V_Earth, which the card excluded?
   - Should we get SPHEREx's orbit from a public ephemeris so we can add δ̂ (Earthshine)?
   - May λ come back as an input?
 - **Notes:** Without δ̂ the full model can't see Earthshine directly. With λ, task 1's model was 1.5× better.

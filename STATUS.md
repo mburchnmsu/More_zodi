@@ -76,7 +76,8 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   variance at the median cell (fit var = a/n_kept + b); the floor √b is the same at both sizes (F 0.0073 vs 0.0075,
   ZODI/1.165 0.0095 vs 0.0096), so the remaining error is model/sky structure, not pixel noise. Fold 3 is no longer the
   weakest at 13.7′. Median n_kept 2,316 → 6,103 (2.6×, masking). Caveat: n_kept also tracks sky position, so the a/b
-  split is approximate. Level 9 stays the default unless the user says otherwise.
+  split is approximate. Level 9 stays the default unless the user says otherwise. Slides: slides_week15.md 11 (early
+  stopping, maps job 3604, figures/11302026_fullsky_Fv_*) and 12 (cell size, figure job 3605).
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)
