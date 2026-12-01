@@ -78,6 +78,14 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   weakest at 13.7′. Median n_kept 2,316 → 6,103 (2.6×, masking). Caveat: n_kept also tracks sky position, so the a/b
   split is approximate. Level 9 stays the default unless the user says otherwise. Slides: slides_week15.md 11 (early
   stopping, maps job 3604, figures/11302026_fullsky_Fv_*) and 12 (cell size, figure job 3605).
+  **Robustness checks (Dec 1, the user's go): is the margin slow non-zodi drift?** Mission is 500.2 days
+  (MJD 60789.76–61290.00); every row is λ 4.90–5.02 μm (one band of D6).
+  Check 1 (job 3645, sweeps/report_offset.jl, seed-42 test residuals, no retraining): removing one sky-wide offset per
+  day from each model's residual gives F 0.00805 vs ZODI/1.165 0.00957 (ratio 0.841, −16%; was −20%). Per day × detector
+  is identical (one band). Per exposure (flagged: also removes real zodi change) 0.912. ZODI/1.165's per-block median
+  drifts +0.005 → −0.004 while F stays within ±0.0015, so ~4 of the 20 points are a direction-independent drift.
+  Checks 2a (F12, no S·x, S·y), 2b (F10, also no n·J, S·J) array 3647 and 3 (5-day gap at test-block edges, 9.2% of
+  training rows dropped) array 3648, seed 42, 5 folds each: running.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)
