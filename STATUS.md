@@ -85,7 +85,9 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   is identical (one band). Per exposure (flagged: also removes real zodi change) 0.912. ZODI/1.165's per-block median
   drifts +0.005 → −0.004 while F stays within ±0.0015, so ~4 of the 20 points are a direction-independent drift.
   Checks 2a (F12, no S·x, S·y), 2b (F10, also no n·J, S·J) array 3647 and 3 (5-day gap at test-block edges, 9.2% of
-  training rows dropped) array 3648, seed 42, 5 folds each: running.
+  training rows dropped) array 3648, seed 42, 5 folds each (sweeps/report_robust.jl): the margin holds. F/(ZODI/1.165)
+  0.798 (14 inputs, seed 42) → F12 0.796, F10 0.794, 5-day gap 0.807 (−19%; 7.3–9.5% of training rows dropped). The
+  calendar inputs and the days next to the test month carry essentially none of the margin.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)

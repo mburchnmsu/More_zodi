@@ -233,3 +233,19 @@ Arm A (card only): see slide 13, round 49 on simulated Kelsall.
 | mid-latitude | 61029.17 | 5.009 | 0.1706 | 0.1756 | 0.1586 | 0.2053 |
 
 - **Notes:** Job 3675 (sweeps/report_fz_table.jl). NEP rows are 8 visits evenly spaced over the mission (lows, rises, the peak near MJD 61075); ecliptic and mid-latitude rows are the middle visit of each burst (each spot is seen in short bursts about twice a year). Single visits scatter; over all held-out visits of each cell the robust rms against the measured change is: NEP (903 visits) F 0.0045, ZODI/1.165 0.0059, ZODI 0.0072; ecliptic (34) 0.019, 0.018, 0.017; mid-latitude (31) 0.011, 0.014, 0.016 MJy/sr. The tall table has no Kelsall evaluation, so ZODI/1.165 stands in for it. These are changes (each pixel's mission median removed), not absolute sky: for scale, the cell's median absolute brightness at 5 μm is 0.484 MJy/sr measured vs 0.456 for ZODI at the NEP (the difference includes the static sky).
+
+## Backup E. Task 6: Is the margin a drift?
+- **Type:** table slide (backup)
+- **Title:** Is our margin just a slow drift?
+- **Caption:** Removing a sky-wide offset per day, taking away the calendar-like inputs, or leaving a 5-day gap around each held-out month leaves arm F 16–21% better than ZODI/1.165, so the margin is not a slow drift the network learned by date.
+- **Table** (held-out visits, seed 42, 5 folds; robust rms of the change, MJy/sr):
+
+| check | arm F | ZODI/1.165 | F/(ZODI/1.165) | margin |
+|---|---|---|---|---|
+| as reported (14 inputs) | 0.0081 | 0.0102 | 0.798 | 20% |
+| one sky-wide offset per day removed from both | 0.0081 | 0.0096 | 0.841 | 16% |
+| no S·x, S·y (12 inputs) | 0.0081 | 0.0102 | 0.796 | 20% |
+| also no Jupiter terms (10 inputs) | 0.0081 | 0.0102 | 0.794 | 21% |
+| no training days within 5 days of a held-out month | 0.0082 | 0.0102 | 0.807 | 19% |
+
+- **Notes:** Jobs 3645 (offset rescore, no retraining), 3647 (12 and 10 inputs), 3648 (gap; 7–10% of training rows left out). The mission spans 500 days (MJD 60790–61290), so S·x, S·y act as an annual calendar and Jupiter (~40° in 500 days) as a slow clock; removing them changes nothing. The per-day offset costs 4 points because ZODI/1.165's sky-wide level drifts by ~0.009 MJy/sr over the mission (+0.005 to −0.004) while F's stays within ±0.0015; whether that drift is ZODI's error or calibration we can't tell from this. Every row is λ 4.90–5.02 μm (one detector band), so a per-detector offset is the same as per day.
