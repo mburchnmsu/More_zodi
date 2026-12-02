@@ -95,6 +95,21 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   pixel's median prediction over the mission; grey outside the training ranges or the observed Sun elongation 87.8–128.4°
   (~30% of the sky per date). (3) the same in a Sun-centred frame (λ − λ☉): a fixed ring, brightest (+0.3 MJy/sr) at
   ~90° from the Sun and below the median (−0.1) at ~125°; measured c has 1/99th pct −0.18/+0.35, so the range is real.
+  **Mean-difference maps and units check (Dec 1, the user in the meeting; job 4352, sweeps/report_fz_mean.jl):** per-pixel
+  MEAN of arm F − ZODI/1.165 (and F − ZODI) over held-out visits, at level 6 (0.9°, ≥ 50 visits) and level 9 (6.9′,
+  ≥ 5 visits, 2.48M cells, median 12 visits). Level 6: median +0.0009, |mean| 95th pct 0.011 MJy/sr; level 9: median
+  +0.0008, 95th pct 0.015. Overall mean F − Z/1.165 +0.0012, F − Z +0.0001 MJy/sr. Units: both sides are MJy/sr change
+  at 5 μm from the same pixels; measured change on ZODI's change has slope 0.909 (0.909 before / 0.902 after MJD 61241),
+  vs 1/1.165 = 0.858, so ZODI's change needs ×~0.91, not ÷1.165 (the 1.165 was set on the full level, not the change).
+  **2.5 μm band (Dec 1–2, the user; 2.45–2.55 μm, detector D4; jobs 4358–4362, training rerun 4497 after OOM at 16 GB):**
+  α = 1.37 (within-exposure slope, tt_alpha.py; ZODI 1.11), 24.3M rows, 2.61M cells. Arm F, seed 42, 5 folds, 10 epochs:
+  pooled robust rms **F 0.00472 vs ZODI 0.00226, ZODI/1.165 0.00215, ZODI × fitted scale (0.91–0.92) ~0.0021**; no change
+  0.0084. F is 2.2× worse than ZODI/1.165, closer on only 23% of visits; the opposite of 5 μm (F 0.0081 vs 0.0102). The
+  training loss is flat from epoch 1 (0.30 normalised vs 0.08 at 5 μm): the change at 2.5 μm is ~6× smaller and noisier
+  relative to it, and the network only removes 45% of it (ZODI 74%). Not yet diagnosed; a likely cause is star light that
+  varies between visits within a 6.9′ cell (much brighter at 2.5 μm; no star mask yet), which an MSE loss chases and the
+  robust score ignores. Mean F − ZODI maps show no bias (level 6 median +0.00004, 95th pct 0.0018). Units slope at
+  2.5 μm 0.917 (0.915 / 0.949 before/after MJD 61241), close to 5 μm. Figures 12012026_fullsky_F25_* and 12012026_F25_zodi_*.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
 ## Week 14 (from 2026-11-13)
