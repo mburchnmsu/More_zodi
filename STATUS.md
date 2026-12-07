@@ -106,9 +106,13 @@ Mentor's Week 15 cards, relayed by the hub; plan approved by the user Nov 20. Th
   pooled robust rms **F 0.00472 vs ZODI 0.00226, ZODI/1.165 0.00215, ZODI × fitted scale (0.91–0.92) ~0.0021**; no change
   0.0084. F is 2.2× worse than ZODI/1.165, closer on only 23% of visits; the opposite of 5 μm (F 0.0081 vs 0.0102). The
   training loss is flat from epoch 1 (0.30 normalised vs 0.08 at 5 μm): the change at 2.5 μm is ~6× smaller and noisier
-  relative to it, and the network only removes 45% of it (ZODI 74%). Not yet diagnosed; a likely cause is star light that
-  varies between visits within a 6.9′ cell (much brighter at 2.5 μm; no star mask yet), which an MSE loss chases and the
-  robust score ignores. Mean F − ZODI maps show no bias (level 6 median +0.00004, 95th pct 0.0018). Units slope at
+  relative to it, and the network only removes 45% of it (ZODI 74%). (Correction: this run already used flags == 0, so
+  MP_SOURCE pixels were masked; "no star mask yet" in the Dec 2 version was wrong.)
+  **Stricter star mask (Dec 6, the user; TTC_STARMASK=1, jobs 5125 test, 5128–5131):** grown MP_SOURCE footprint (level-14
+  cells with SOURCE in ≥ 10% of samples) plus faint-source cut (level-15 time median > 5 robust σ above its level-9 cell);
+  57% of flags == 0 pixels pass, 22.0M rows (−9%), 2.35M cells. Everything else as the 2.5 μm run. Result unchanged:
+  **F 0.00468 vs ZODI 0.00226, ZODI/1.165 0.00217** (was 0.00472), closer on 23.5%; training curve still flat. Stars are not
+  what holds arm F back at 2.5 μm; next suspect is the fit itself (loss flat from epoch 1). Figures 12062026_*F25m*. Mean F − ZODI maps show no bias (level 6 median +0.00004, 95th pct 0.0018). Units slope at
   2.5 μm 0.917 (0.915 / 0.949 before/after MJD 61241), close to 5 μm. Figures 12012026_fullsky_F25_* and 12012026_F25_zodi_*.
 - **Task 7:** tall-table points are 6.9′ HEALPix level-9 cells (the NEP time plot: medians over a 0.9° level-6 patch).
 
